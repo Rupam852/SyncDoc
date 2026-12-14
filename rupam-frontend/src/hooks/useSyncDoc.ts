@@ -151,7 +151,8 @@ export function useSyncDoc(
   const [icon, setIcon] = useState('📄');
   const [blocks, setBlocks] = useState<ASTNode[]>([]);
   const [connected, setConnected] = useState(false);
-  const [synced, setSynced] = useState(false);
+  const [syncedDocId, setSyncedDocId] = useState<string | null>(null);
+  const synced = Boolean(docId && syncedDocId === docId);
   const [presence, setPresence] = useState<UserPresence[]>([]);
   const [locks, setLocks] = useState<BlockLock[]>([]);
   const [mySocketId, setMySocketId] = useState<string | null>(null);
@@ -183,7 +184,7 @@ export function useSyncDoc(
   useEffect(() => {
     if (!docId) return;
 
-    setSynced(false);
+    setSyncedDocId(null);
     setTitle('');
     setBlocks([]);
     setPresence([]);
@@ -245,7 +246,7 @@ export function useSyncDoc(
       if (payload.docId !== docId) return;
       Y.applyUpdate(ydoc, new Uint8Array(payload.update), 'remote');
       readYDocToState(ydoc);
-      setSynced(true);
+      setSyncedDocId(docId);
     });
 
     socket.on('yjs-update', (payload: { docId: string; update: number[] }) => {
