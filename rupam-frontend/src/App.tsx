@@ -512,6 +512,17 @@ function Workspace({
     [activeBlock, isReadOnly, updateBlockContent]
   );
 
+  const handleInsertAfter = useCallback(
+    (afterBlockId: string, type: ASTNodeType, props?: Partial<ASTNodeProps>) => {
+      const newId = insertBlockAfter(afterBlockId, type, props);
+      setTimeout(() => {
+        const el = document.querySelector<HTMLElement>(`[data-block-id="${newId}"]`);
+        el?.focus();
+      }, 30);
+    },
+    [insertBlockAfter]
+  );
+
   const handleQuickInsert = (type: ASTNodeType, props?: ASTNodeProps) => {
     const lastBlockId = blocks.length > 0 ? blocks[blocks.length - 1].id : null;
     const newId = insertBlockAfter(lastBlockId, type, props);
@@ -866,7 +877,7 @@ function Workspace({
                         onUpdateContent={updateBlockContent}
                         onUpdateProps={updateBlockProps}
                         onChangeType={changeBlockType}
-                        onInsertAfter={insertBlockAfter}
+                        onInsertAfter={handleInsertAfter}
                         onAddChild={(parentId) => addChildBlock(parentId, 'list')}
                         onDelete={deleteBlock}
                         onMove={moveBlock}

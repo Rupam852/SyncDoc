@@ -35,7 +35,7 @@ interface BlockItemProps {
   onUpdateContent: (blockId: string, content: string) => void;
   onUpdateProps: (blockId: string, props: Partial<ASTNodeProps>) => void;
   onChangeType: (blockId: string, type: ASTNodeType) => void;
-  onInsertAfter: (blockId: string, type: ASTNodeType) => void;
+  onInsertAfter: (blockId: string, type: ASTNodeType, props?: Partial<ASTNodeProps>) => void;
   onAddChild: (blockId: string) => void;
   onDelete: (blockId: string) => void;
   onMove: (blockId: string, dir: 'up' | 'down') => void;
@@ -231,6 +231,40 @@ export const BlockItem = React.memo(function BlockItem({
       }
     }
 
+    // Google Docs-style Enter in lists & headings
+    if (e.key === 'Enter' && !e.shiftKey && !readOnly && !isLockedByOther) {
+      if (node.type === 'list') {
+        e.preventDefault();
+        if (!node.content.trim()) {
+          onChangeType(node.id, 'paragraph');
+        } else {
+          onInsertAfter(node.id, 'list', {
+            listType: (node.props?.listType as 'bullet' | 'ordered' | 'check') || 'bullet',
+            checked: false,
+          });
+        }
+        return;
+      }
+      if (node.type === 'heading') {
+        e.preventDefault();
+        onInsertAfter(node.id, 'paragraph');
+        return;
+      }
+    }
+
+    // Backspace on an empty block removes it cleanly (when siblings exist)
+    if (
+      e.key === 'Backspace' &&
+      !node.content &&
+      totalSiblings > 1 &&
+      !readOnly &&
+      !isLockedByOther
+    ) {
+      e.preventDefault();
+      onDelete(node.id);
+      return;
+    }
+
     if ((e.ctrlKey || e.metaKey) && !readOnly && !isLockedByOther) {
       const key = e.key.toLowerCase();
       if (key === 'b') {
@@ -270,6 +304,40 @@ export const BlockItem = React.memo(function BlockItem({
     }
 
     // Google Docs-style inline markdown shortcuts
+    // Google Docs-style Enter in lists & headings
+    if (e.key === 'Enter' && !e.shiftKey && !readOnly && !isLockedByOther) {
+      if (node.type === 'list') {
+        e.preventDefault();
+        if (!node.content.trim()) {
+          onChangeType(node.id, 'paragraph');
+        } else {
+          onInsertAfter(node.id, 'list', {
+            listType: (node.props?.listType as 'bullet' | 'ordered' | 'check') || 'bullet',
+            checked: false,
+          });
+        }
+        return;
+      }
+      if (node.type === 'heading') {
+        e.preventDefault();
+        onInsertAfter(node.id, 'paragraph');
+        return;
+      }
+    }
+
+    // Backspace on an empty block removes it cleanly (when siblings exist)
+    if (
+      e.key === 'Backspace' &&
+      !node.content &&
+      totalSiblings > 1 &&
+      !readOnly &&
+      !isLockedByOther
+    ) {
+      e.preventDefault();
+      onDelete(node.id);
+      return;
+    }
+
     if ((e.ctrlKey || e.metaKey) && !readOnly && !isLockedByOther) {
       const key = e.key.toLowerCase();
       if (key === 'b' || key === 'i') {
@@ -416,6 +484,14 @@ export const BlockItem = React.memo(function BlockItem({
             onBlurBlock(node.id);
           }}
           onInput={handleRichInput}
+          onPaste={(e) => {
+            e.preventDefault();
+            const plain = e.clipboardData.getData('text/plain');
+            if (plain) {
+              document.execCommand('insertText', false, plain);
+              handleRichInput();
+            }
+          }}
           onKeyUp={handleRichSelect}
           onMouseUp={handleRichSelect}
           onKeyDown={handleRichKeyDown}
