@@ -10,7 +10,7 @@ const LOGO_SRC: Record<LogoVariant, string> = {
 };
 
 export function SyncDocLogo({
-  variant = 'ast',
+  variant = 'dual',
   className,
 }: {
   variant?: LogoVariant;
