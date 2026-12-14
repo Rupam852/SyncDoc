@@ -5,6 +5,7 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 import http from 'http';
 import express from 'express';
 import cors from 'cors';
+import mongoose from 'mongoose';
 import { Server as SocketIOServer } from 'socket.io';
 import { connectDB, disconnectDB } from '../../subhankari-database/src/config/db';
 import { seedIfEmpty } from '../../subhankari-database/src/db/seed';
@@ -42,6 +43,33 @@ app.get('/api/health', (_req, res) => {
     service: 'SyncDoc Backend',
     timestamp: new Date().toISOString(),
   });
+});
+
+// Dedicated cron-job keep-alive endpoint (keeps Render server + MongoDB Atlas warm)
+app.get(['/api/keepalive', '/api/ping'], async (_req, res) => {
+  const startedAt = Date.now();
+  try {
+    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) {
+      await connectDB();
+    }
+    await mongoose.connection.db?.admin().ping();
+    res.json({
+      status: 'ok',
+      service: 'SyncDoc Backend',
+      mongodb: 'connected',
+      dbPingMs: Date.now() - startedAt,
+      uptimeSeconds: Math.round(process.uptime()),
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err) {
+    res.status(503).json({
+      status: 'error',
+      service: 'SyncDoc Backend',
+      mongodb: 'disconnected',
+      message: err instanceof Error ? err.message : 'Database ping failed',
+      timestamp: new Date().toISOString(),
+    });
+  }
 });
 
 app.use('/api/auth', authRouter);
