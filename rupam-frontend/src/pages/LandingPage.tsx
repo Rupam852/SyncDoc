@@ -54,39 +54,72 @@ export function LandingPage({
   onNavigateAuth,
 }: LandingPageProps) {
   return (
-    <div className="min-h-screen text-foreground flex flex-col">
-      {/* Navbar */}
-      <header className="sticky top-0 z-30 border-b border-border glass-surface">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
+    <div className="min-h-screen text-foreground flex flex-col scroll-smooth">
+      {/* Floating Glass Material 3 Navbar */}
+      <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
+        <header className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border border-border/80 glass-surface px-4 sm:px-5">
+          <a href="#" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">
             <SyncDocLogo className="h-9 w-9" />
-            <div>
+            <div className="flex items-center gap-2">
               <span className="text-base font-bold tracking-tight">SyncDoc</span>
-              <span className="ml-2 hidden sm:inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">
+              <span className="hidden sm:inline-block rounded-full border border-primary/20 bg-accent/80 px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground">
                 AST + CRDT
               </span>
             </div>
-          </div>
+          </a>
 
-          <div className="flex items-center gap-2 sm:gap-3">
+          {/* Center Navigation Links */}
+          <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
+            <a
+              href="#features"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            >
+              Features
+            </a>
+            <a
+              href="#preview"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            >
+              Live CRDT
+            </a>
+            <a
+              href="#team"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            >
+              Team
+            </a>
+          </nav>
+
+          {/* Right Actions */}
+          <div className="flex items-center gap-2">
             <Button
               variant="ghost"
               size="icon"
               onClick={onToggleDarkMode}
               aria-label="Toggle theme"
+              className="h-9 w-9 rounded-xl border border-transparent hover:border-border/70"
             >
               {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </Button>
-            <Button variant="ghost" size="sm" onClick={() => onNavigateAuth('login')}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => onNavigateAuth('login')}
+              className="h-9 rounded-xl bg-card/60 px-3.5 text-xs font-semibold"
+            >
               Sign In
             </Button>
-            <Button size="sm" onClick={() => onNavigateAuth('signup')}>
+            <Button
+              size="sm"
+              onClick={() => onNavigateAuth('signup')}
+              className="h-9 rounded-xl px-4 text-xs font-semibold shadow-xs"
+            >
               Get Started
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-3.5 w-3.5" />
             </Button>
           </div>
-        </div>
-      </header>
+        </header>
+      </div>
 
       {/* Hero Section */}
       <main className="flex-1">
@@ -148,6 +181,7 @@ export function LandingPage({
 
             {/* Interactive-looking Preview Card */}
             <div
+              id="preview"
               className="rounded-2xl border border-border glass-surface p-5 space-y-4 animate-fade-up"
               style={{ animationDelay: '100ms' }}
             >
@@ -207,7 +241,7 @@ export function LandingPage({
         </section>
 
         {/* Features Grid */}
-        <section className="border-t border-border bg-muted/30 py-16">
+        <section id="features" className="border-t border-border bg-muted/30 py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
             <div className="max-w-2xl space-y-2">
               <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -239,7 +273,7 @@ export function LandingPage({
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-border bg-card py-6">
+      <footer id="team" className="border-t border-border bg-card py-6">
         <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 text-xs text-muted-foreground">
           <span>
             SyncDoc · Infotact Solutions Internship Project
