@@ -151,6 +151,7 @@ export function ASTInspectorDrawer({
           <div
             className={cn(
               'space-y-1.5 transition-opacity duration-300 ease-out',
+              presence.length > 3 && 'max-h-[146px] overflow-y-auto pr-0.5',
               loading ? 'opacity-25' : 'opacity-100'
             )}
           >
@@ -217,6 +218,7 @@ export function ASTInspectorDrawer({
             <div
             className={cn(
               'space-y-1.5 transition-opacity duration-300 ease-out',
+              presence.length > 3 && 'max-h-[146px] overflow-y-auto pr-0.5',
               loading ? 'opacity-25' : 'opacity-100'
             )}
           >

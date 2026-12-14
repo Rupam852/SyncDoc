@@ -62,8 +62,28 @@ function Workspace({
   const [shareModalDoc, setShareModalDoc] = useState<DocumentSummary | null>(null);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
+  const [collaboratorsMenuOpen, setCollaboratorsMenuOpen] = useState(false);
+  const collaboratorsMenuRef = useRef<HTMLDivElement | null>(null);
   const [switchingDoc, setSwitchingDoc] = useState(false);
   const switchTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!collaboratorsMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (collaboratorsMenuRef.current && !collaboratorsMenuRef.current.contains(e.target as Node)) {
+        setCollaboratorsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setCollaboratorsMenuOpen(false);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [collaboratorsMenuOpen]);
 
   const handleSelectDoc = useCallback(
     (nextId: string) => {
@@ -352,32 +372,110 @@ function Workspace({
                 <span className="hidden sm:inline">Share</span>
               </Button>
             )}
-            <div className="hidden sm:flex items-center -space-x-1.5 mr-2">
-              {presence.slice(0, 5).map((u) =>
-                u.avatarUrl ? (
-                  <img
-                    key={u.socketId}
-                    src={u.avatarUrl}
-                    alt={u.userName}
-                    referrerPolicy="no-referrer"
-                    title={`${u.userName}${u.activeBlockId ? ' (editing)' : ''}`}
-                    className="h-7 w-7 rounded-full border-2 border-card object-cover shadow-xs"
-                  />
-                ) : (
-                  <div
-                    key={u.socketId}
-                    title={`${u.userName}${u.activeBlockId ? ' (editing)' : ''}`}
-                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-white shadow-xs"
-                    style={{ backgroundColor: u.color }}
+            <div ref={collaboratorsMenuRef} className="relative hidden sm:flex items-center mr-2">
+              <div className="flex items-center -space-x-1.5">
+                {presence.slice(0, 3).map((u) =>
+                  u.avatarUrl ? (
+                    <button
+                      key={u.socketId}
+                      type="button"
+                      onClick={() => setCollaboratorsMenuOpen((v) => !v)}
+                      title={`${u.userName}${u.activeBlockId ? ' (editing)' : ''}`}
+                      className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 transition-transform hover:scale-105 hover:z-10"
+                    >
+                      <img
+                        src={u.avatarUrl}
+                        alt={u.userName}
+                        referrerPolicy="no-referrer"
+                        className="h-7 w-7 rounded-full border-2 border-card object-cover shadow-xs"
+                      />
+                    </button>
+                  ) : (
+                    <button
+                      key={u.socketId}
+                      type="button"
+                      onClick={() => setCollaboratorsMenuOpen((v) => !v)}
+                      title={`${u.userName}${u.activeBlockId ? ' (editing)' : ''}`}
+                      className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-white shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 transition-transform hover:scale-105 hover:z-10"
+                      style={{ backgroundColor: u.color }}
+                    >
+                      {u.userName
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .slice(0, 2)
+                        .toUpperCase()}
+                    </button>
+                  )
+                )}
+                {presence.length > 3 && (
+                  <button
+                    type="button"
+                    onClick={() => setCollaboratorsMenuOpen((v) => !v)}
+                    title={`View all ${presence.length} active collaborators`}
+                    className="flex h-7 min-w-7 items-center justify-center gap-0.5 rounded-full border-2 border-card bg-muted/95 px-1.5 text-[11px] font-semibold text-foreground shadow-xs backdrop-blur-sm transition-all hover:bg-primary hover:text-primary-foreground hover:z-10 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
                   >
-                    {u.userName
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')
-                      .slice(0, 2)
-                      .toUpperCase()}
+                    <Plus className="h-2.5 w-2.5 stroke-[2.5]" />
+                    <span>{presence.length - 3}</span>
+                  </button>
+                )}
+              </div>
+
+              {collaboratorsMenuOpen && presence.length > 0 && (
+                <div className="absolute right-0 top-10 z-50 w-64 rounded-2xl border border-border/80 bg-card/95 p-3 shadow-2xl backdrop-blur-xl animate-in fade-in-0 zoom-in-95 duration-150">
+                  <div className="mb-2 flex items-center justify-between border-b border-border/60 pb-2">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Active Now
+                    </span>
+                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-500">
+                      {presence.length} online
+                    </span>
                   </div>
-                )
+                  <div className="max-h-[220px] space-y-1.5 overflow-y-auto pr-0.5">
+                    {presence.map((u) => (
+                      <div
+                        key={u.socketId}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-border/50 bg-background/50 px-2.5 py-2 text-xs"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="relative shrink-0">
+                            {u.avatarUrl ? (
+                              <img
+                                src={u.avatarUrl}
+                                alt={u.userName}
+                                referrerPolicy="no-referrer"
+                                className="h-6 w-6 rounded-full object-cover"
+                              />
+                            ) : (
+                              <span
+                                className="flex h-6 w-6 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                                style={{ backgroundColor: u.color }}
+                              >
+                                {u.userName
+                                  .split(' ')
+                                  .map((n) => n[0])
+                                  .join('')
+                                  .slice(0, 2)
+                                  .toUpperCase()}
+                              </span>
+                            )}
+                            <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border border-card bg-emerald-500" />
+                          </div>
+                          <span className="truncate font-medium text-foreground">{u.userName}</span>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-medium ${
+                            u.activeBlockId
+                              ? 'bg-emerald-500/15 text-emerald-500'
+                              : 'bg-muted/80 text-muted-foreground'
+                          }`}
+                        >
+                          {u.activeBlockId ? 'Editing' : 'Idle'}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               )}
             </div>
 
