@@ -144,6 +144,7 @@ export function LandingPage({
 }: LandingPageProps) {
   const [legalOpen, setLegalOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab>('terms');
+  const [previewTab, setPreviewTab] = useState<'crdt' | 'ast' | 'export'>('crdt');
 
   const openLegal = (tab: LegalTab) => {
     setLegalTab(tab);
@@ -285,63 +286,128 @@ export function LandingPage({
               </div>
             </div>
 
-            {/* Interactive-looking Preview Card */}
+            {/* Interactive Live Preview Card (Generic Users, No Member Names) */}
             <div
               id="preview"
               className="rounded-2xl border border-border glass-surface p-5 space-y-4 animate-fade-up"
               style={{ animationDelay: '100ms' }}
             >
-              <div className="flex items-center justify-between border-b border-border pb-3">
+              <div className="flex items-center justify-between border-b border-border/80 pb-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-lg">⚡</span>
-                  <span className="text-sm font-semibold">SyncDoc Architecture Spec</span>
+                  <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="text-sm font-semibold">Live Workspace Preview</span>
                 </div>
                 <div className="flex items-center -space-x-1.5">
                   <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-card bg-indigo-600 text-[10px] font-bold text-white">
-                    RB
+                    U1
                   </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-card bg-sky-500 text-[10px] font-bold text-white">
-                    AD
+                    U2
                   </span>
                   <span className="flex h-6 w-6 items-center justify-center rounded-full border-2 border-card bg-emerald-500 text-[10px] font-bold text-white">
-                    SM
+                    U3
                   </span>
                 </div>
               </div>
 
-              {/* Block 1 Preview */}
-              <div className="rounded-xl border border-primary/40 bg-primary/5 p-3.5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-2 py-0.5 text-[10px] font-medium text-white">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                    Rupam Bairagya · Paragraph
-                  </span>
-                  <Badge variant="success" className="text-[10px]">
-                    CRDT synced
-                  </Badge>
-                </div>
-                <p className="text-xs sm:text-sm text-foreground leading-relaxed">
-                  Concurrent edits inside individual AST nodes merge deterministically via Yjs
-                  vector clocks without disrupting sibling blocks.
-                </p>
+              {/* Interactive Mode Tabs */}
+              <div className="grid grid-cols-3 rounded-xl bg-muted/70 p-1 text-xs">
+                {(
+                  [
+                    { id: 'crdt', label: 'CRDT Merge' },
+                    { id: 'ast', label: 'AST Tree' },
+                    { id: 'export', label: 'Safe Export' },
+                  ] as const
+                ).map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setPreviewTab(t.id)}
+                    className={`rounded-lg py-1.5 font-medium transition-all cursor-pointer ${
+                      previewTab === t.id
+                        ? 'bg-card text-foreground shadow-xs'
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
               </div>
 
-              {/* Block 2 Preview */}
-              <div className="rounded-xl border border-amber-500/50 bg-amber-500/5 p-3.5 space-y-2">
-                <div className="flex items-center justify-between">
-                  <Badge variant="warning" className="text-[10px]">
-                    <Lock className="h-3 w-3" />
-                    Anish Das is editing
-                  </Badge>
-                  <span className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
-                    <Code2 className="h-3 w-3" />
-                    typescript
-                  </span>
+              {previewTab === 'crdt' && (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-primary/40 bg-primary/5 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-medium text-white">
+                        <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                        User A · Paragraph Block
+                      </span>
+                      <Badge variant="success" className="text-[10px]">
+                        CRDT synced
+                      </Badge>
+                    </div>
+                    <p className="text-xs sm:text-sm text-foreground leading-relaxed">
+                      Concurrent edits inside individual AST nodes merge deterministically via Yjs
+                      vector clocks without disrupting sibling blocks.
+                    </p>
+                  </div>
+
+                  <div className="rounded-xl border border-amber-500/50 bg-amber-500/5 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Badge variant="warning" className="text-[10px]">
+                        <Lock className="h-3 w-3" />
+                        User B is editing
+                      </Badge>
+                      <span className="flex items-center gap-1 font-mono text-[10px] text-muted-foreground">
+                        <Code2 className="h-3 w-3" />
+                        typescript
+                      </span>
+                    </div>
+                    <pre className="rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-slate-200 overflow-x-auto">
+                      {`Y.applyUpdate(room.ydoc, binaryDelta, socket.id);`}
+                    </pre>
+                  </div>
                 </div>
-                <pre className="rounded-lg bg-slate-950 p-3 font-mono text-[11px] text-slate-200 overflow-x-auto">
-                  {`Y.applyUpdate(room.ydoc, binaryDelta, socket.id);`}
+              )}
+
+              {previewTab === 'ast' && (
+                <pre className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 font-mono text-[11px] leading-relaxed text-slate-200 overflow-x-auto">
+{`{
+  "id": "node-9a4f",
+  "type": "heading",
+  "props": { "level": 1 },
+  "content": "Product Architecture",
+  "children": [
+    { "id": "node-b21c", "type": "code", "props": { "language": "ts" } }
+  ]
+}`}
                 </pre>
-              </div>
+              )}
+
+              {previewTab === 'export' && (
+                <div className="space-y-3">
+                  <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/5 p-3.5 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Badge variant="success" className="text-[10px]">
+                        <ShieldCheck className="h-3 w-3" />
+                        DOMPurify Verified
+                      </Badge>
+                      <span className="font-mono text-[10px] text-muted-foreground">XSS Blocked</span>
+                    </div>
+                    <p className="font-mono text-[11px] text-muted-foreground">
+                      {'<script>alert(1)</script>'} → <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Stripped before save & PDF</span>
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 text-xs">
+                    <div className="rounded-xl border border-border bg-card/70 p-2.5 text-center font-medium">
+                      Clean HTML5 Export
+                    </div>
+                    <div className="rounded-xl border border-border bg-card/70 p-2.5 text-center font-medium">
+                      A4 PDFKit Document
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </section>
