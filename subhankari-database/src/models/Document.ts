@@ -41,6 +41,13 @@ export interface ISharedUser {
   joinedAt: Date;
 }
 
+export interface IBlockedUser {
+  userId: string;
+  name: string;
+  email: string;
+  blockedAt: Date;
+}
+
 export interface ISyncDocument extends MongooseDocument {
   title: string;
   slug: string;
@@ -49,10 +56,13 @@ export interface ISyncDocument extends MongooseDocument {
   yjsState?: Buffer;
   version: number;
   ownerId?: mongoose.Types.ObjectId;
+  ownerEmail?: string;
   visibility: 'private' | 'shared';
+  isSharingEnabled: boolean;
   shareCode?: string;
   defaultShareRole: ShareRole;
   sharedWith: ISharedUser[];
+  blockedUsers: IBlockedUser[];
   createdBy: string;
   tags: string[];
   createdAt: Date;
@@ -153,10 +163,18 @@ const SyncDocumentSchema = new Schema<ISyncDocument>(
       ref: 'User',
       index: true,
     },
+    ownerEmail: {
+      type: String,
+      default: '',
+    },
     visibility: {
       type: String,
       enum: ['private', 'shared'],
       default: 'private',
+    },
+    isSharingEnabled: {
+      type: Boolean,
+      default: false,
     },
     shareCode: {
       type: String,
@@ -181,6 +199,20 @@ const SyncDocumentSchema = new Schema<ISyncDocument>(
             avatarUrl: { type: String, default: '' },
             role: { type: String, enum: ['read', 'write', 'full'], default: 'write' },
             joinedAt: { type: Date, default: Date.now },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
+    },
+    blockedUsers: {
+      type: [
+        new Schema<IBlockedUser>(
+          {
+            userId: { type: String, required: true },
+            name: { type: String, required: true },
+            email: { type: String, default: '' },
+            blockedAt: { type: Date, default: Date.now },
           },
           { _id: false }
         ),
