@@ -655,6 +655,10 @@ function Workspace({
               if (!activeBlock) return;
               changeBlockType(activeBlock.id, type);
               if (props) updateBlockProps(activeBlock.id, props);
+              requestAnimationFrame(() => {
+                const el = document.querySelector<HTMLElement>(`[data-block-id="${activeBlock.id}"]`);
+                el?.focus();
+              });
             }}
             onApplyFormat={handleApplyFormat}
             onAlignBlock={(align) => {

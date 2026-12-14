@@ -236,48 +236,76 @@ export function DocsToolbar({
           <div className="hidden lg:flex items-center gap-0.5">
             <Button
               type="button"
-              variant="ghost"
+              variant={styleKey === 'list-bullet' ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly}
-              onClick={() => onInsertBlock('list', { listType: 'bullet' })}
-              title="Insert bulleted list"
-              aria-label="Insert bulleted list"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() =>
+                activeBlock
+                  ? styleKey === 'list-bullet'
+                    ? onChangeBlockStyle('paragraph')
+                    : onChangeBlockStyle('list', { listType: 'bullet' })
+                  : onInsertBlock('list', { listType: 'bullet' })
+              }
+              title="Bulleted list"
+              aria-label="Bulleted list"
               className="h-7 w-7 rounded-md"
             >
               <List className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant={styleKey === 'list-ordered' ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly}
-              onClick={() => onInsertBlock('list', { listType: 'ordered' })}
-              title="Insert numbered list"
-              aria-label="Insert numbered list"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() =>
+                activeBlock
+                  ? styleKey === 'list-ordered'
+                    ? onChangeBlockStyle('paragraph')
+                    : onChangeBlockStyle('list', { listType: 'ordered' })
+                  : onInsertBlock('list', { listType: 'ordered' })
+              }
+              title="Numbered list"
+              aria-label="Numbered list"
               className="h-7 w-7 rounded-md"
             >
               <ListOrdered className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant={styleKey === 'list-check' ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly}
-              onClick={() => onInsertBlock('list', { listType: 'check', checked: false })}
-              title="Insert checklist"
-              aria-label="Insert checklist"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() =>
+                activeBlock
+                  ? styleKey === 'list-check'
+                    ? onChangeBlockStyle('paragraph')
+                    : onChangeBlockStyle('list', { listType: 'check', checked: false })
+                  : onInsertBlock('list', { listType: 'check', checked: false })
+              }
+              title="Checklist"
+              aria-label="Checklist"
               className="h-7 w-7 rounded-md"
             >
               <CheckSquare className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant={styleKey === 'blockquote' ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly}
-              onClick={() => onInsertBlock('blockquote')}
-              title="Insert quote"
-              aria-label="Insert quote"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() =>
+                activeBlock
+                  ? styleKey === 'blockquote'
+                    ? onChangeBlockStyle('paragraph')
+                    : onChangeBlockStyle('blockquote')
+                  : onInsertBlock('blockquote')
+              }
+              title="Quote"
+              aria-label="Quote"
               className="h-7 w-7 rounded-md"
             >
               <Quote className="h-3.5 w-3.5" />
@@ -287,6 +315,7 @@ export function DocsToolbar({
               variant="ghost"
               size="icon"
               disabled={readOnly}
+              onMouseDown={(e) => e.preventDefault()}
               onClick={() => onInsertBlock('divider')}
               title="Insert divider"
               aria-label="Insert divider"
