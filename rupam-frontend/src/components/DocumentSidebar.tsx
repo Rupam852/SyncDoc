@@ -326,12 +326,12 @@ export function DocumentSidebar({
                             <span
                               className={cn(
                                 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium',
-                                !doc.isSharingEnabled && doc.visibility !== 'shared'
+                                doc.ownerId && !doc.isSharingEnabled
                                   ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400'
                                   : roleBadge.cls
                               )}
                             >
-                              {!doc.isSharingEnabled && doc.visibility !== 'shared' ? (
+                              {doc.ownerId && !doc.isSharingEnabled ? (
                                 <>Private</>
                               ) : (
                                 <>

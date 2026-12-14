@@ -168,7 +168,7 @@ function Workspace({
   const isOwner = myRole === 'owner' || activeDoc?.ownerId === identity.id;
   const isReadOnly = myRole === 'read';
   const isPausedPrivate = Boolean(
-    activeDoc && !isOwner && activeDoc.visibility !== 'shared' && !activeDoc.isSharingEnabled
+    activeDoc && !isOwner && activeDoc.ownerId && !activeDoc.isSharingEnabled
   );
 
   const {
