@@ -51,13 +51,13 @@ function getUserDocRole(
     const entry = doc.sharedWith.find((s) => s.userId === user.sub);
     if (entry) return entry.role;
   }
-  if (doc.visibility === 'shared') {
+  if (!doc.ownerId && doc.visibility === 'shared') {
     return 'write';
   }
   return null;
 }
 
-// List documents accessible to the current user (owned + sharedWith + public/seeded)
+// List documents accessible to the current user (owned + joined via shareCode + unowned seeded docs)
 router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = getAuthUser(req);
@@ -66,10 +66,10 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
           $or: [
             { ownerId: user.sub },
             { 'sharedWith.userId': user.sub },
-            { visibility: 'shared' },
+            { ownerId: { $exists: false }, visibility: 'shared' },
           ],
         }
-      : { visibility: 'shared' };
+      : { ownerId: { $exists: false }, visibility: 'shared' };
 
     const docs = await SyncDocument.find(filter)
       .select(
@@ -261,6 +261,7 @@ router.post('/:id/share', async (req: Request, res: Response, next: NextFunction
     }
 
     const prevSharing = Boolean(doc.isSharingEnabled);
+    doc.visibility = 'private';
     if (typeof req.body?.isSharingEnabled === 'boolean') {
       doc.isSharingEnabled = req.body.isSharingEnabled;
     }
@@ -481,7 +482,7 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
       return;
     }
 
-    if (role !== 'owner' && doc.visibility !== 'shared' && !doc.isSharingEnabled) {
+    if (role !== 'owner' && doc.ownerId && !doc.isSharingEnabled) {
       res.status(403).json({
         error: 'SharingPaused',
         message: 'Shared file is private. Please contact the file owner.',
@@ -514,7 +515,7 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
       return;
     }
 
-    if (role !== 'owner' && doc.visibility !== 'shared' && !doc.isSharingEnabled) {
+    if (role !== 'owner' && doc.ownerId && !doc.isSharingEnabled) {
       res.status(403).json({ error: 'SharingPaused', message: 'Shared file is currently private.' });
       return;
     }

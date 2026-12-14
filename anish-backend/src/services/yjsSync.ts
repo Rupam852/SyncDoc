@@ -451,12 +451,12 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
             }
             const sharedEntry = (doc.sharedWith || []).find((s) => s.userId === user.id);
             if (sharedEntry) {
-              if (!doc.isSharingEnabled && doc.visibility !== 'shared') {
+              if (!doc.isSharingEnabled) {
                 isPausedForUser = true;
               } else {
                 role = sharedEntry.role;
               }
-            } else if (doc.visibility === 'shared') {
+            } else if (!doc.ownerId && doc.visibility === 'shared') {
               role = 'write';
             }
           }
