@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import {
   AlertCircle,
@@ -63,15 +63,20 @@ function Workspace({
   const [joinModalOpen, setJoinModalOpen] = useState(false);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [switchingDoc, setSwitchingDoc] = useState(false);
+  const switchTimerRef = useRef<number | null>(null);
 
   const handleSelectDoc = useCallback(
     (nextId: string) => {
       if (nextId === activeDocId) return;
+      if (switchTimerRef.current) {
+        window.clearTimeout(switchTimerRef.current);
+      }
       setSwitchingDoc(true);
       setActiveDocId(nextId);
-      setTimeout(() => {
+      switchTimerRef.current = window.setTimeout(() => {
         setSwitchingDoc(false);
-      }, 240);
+        switchTimerRef.current = null;
+      }, 450);
     },
     [activeDocId]
   );
