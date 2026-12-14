@@ -55,6 +55,7 @@ router.post('/register', async (req: Request, res: Response, next: NextFunction)
         name: user.name,
         email: user.email,
         color: user.color,
+        avatarUrl: user.avatarUrl || '',
       },
     });
   } catch (err) {
@@ -93,6 +94,7 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction) =>
         name: user.name,
         email: user.email,
         color: user.color,
+        avatarUrl: user.avatarUrl || '',
       },
     });
   } catch (err) {
@@ -124,6 +126,7 @@ router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
         name: user.name,
         email: user.email,
         color: user.color,
+        avatarUrl: user.avatarUrl || '',
       },
     });
   } catch (err) {
@@ -199,8 +202,11 @@ router.post('/google', async (req: Request, res: Response, next: NextFunction) =
         avatarUrl: tokenInfo.picture,
         color: pickedColor,
       });
-    } else if (!user.googleId && tokenInfo.sub) {
-      user.googleId = tokenInfo.sub;
+    } else if (
+      (!user.googleId && tokenInfo.sub) ||
+      (tokenInfo.picture && user.avatarUrl !== tokenInfo.picture)
+    ) {
+      if (tokenInfo.sub) user.googleId = tokenInfo.sub;
       if (tokenInfo.picture) user.avatarUrl = tokenInfo.picture;
       await user.save();
     }
@@ -219,6 +225,7 @@ router.post('/google', async (req: Request, res: Response, next: NextFunction) =
         name: user.name,
         email: user.email,
         color: user.color,
+        avatarUrl: user.avatarUrl || '',
       },
     });
   } catch (err) {

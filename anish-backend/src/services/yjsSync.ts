@@ -8,6 +8,7 @@ export interface UserPresence {
   userId: string;
   userName: string;
   color: string;
+  avatarUrl?: string;
   activeBlockId: string | null;
   cursorOffset: number;
   selectionEnd: number;
@@ -293,7 +294,7 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
       'join-document',
       async (payload: {
         docId: string;
-        user: { id: string; name: string; color?: string };
+        user: { id: string; name: string; color?: string; avatarUrl?: string };
       }) => {
         try {
           const { docId, user } = payload || {};
@@ -316,6 +317,7 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
             userId: user.id || socket.id,
             userName: sanitizeBlockContent(user.name).slice(0, 40) || 'Collaborator',
             color: user.color || '#6366f1',
+            avatarUrl: user.avatarUrl || '',
             activeBlockId: null,
             cursorOffset: 0,
             selectionEnd: 0,
