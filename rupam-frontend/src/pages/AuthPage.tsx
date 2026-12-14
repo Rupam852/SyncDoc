@@ -624,7 +624,7 @@ export function AuthPage({
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="Rupam Bairagya"
+                    placeholder="Alex Morgan"
                     autoComplete="name"
                     className="pl-9 rounded-xl"
                   />
