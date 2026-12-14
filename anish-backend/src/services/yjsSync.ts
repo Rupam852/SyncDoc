@@ -30,6 +30,7 @@ interface RoomState {
   ydoc: Y.Doc;
   presence: Map<string, UserPresence>;
   locks: Map<string, BlockLock>;
+  roles: Map<string, 'owner' | 'full' | 'write' | 'read'>;
   persistTimer: NodeJS.Timeout | null;
   isPersisting: boolean;
 }
@@ -39,6 +40,76 @@ const PERSIST_DEBOUNCE_MS = 800;
 
 const rooms = new Map<string, RoomState>();
 const pendingRooms = new Map<string, Promise<RoomState | null>>();
+let ioInstance: SocketIOServer | null = null;
+
+export function notifyUser(userId: string, event: string, payload: unknown): void {
+  if (!ioInstance || !userId) return;
+  ioInstance.to(`user:${userId}`).emit(event, payload);
+}
+
+export function enforceRoomAccess(
+  docId: string,
+  targetUserId: string,
+  nextRole: 'read' | 'write' | 'full' | 'removed'
+): void {
+  const room = rooms.get(docId);
+  if (room && ioInstance) {
+    let locksChanged = false;
+    let presenceChanged = false;
+
+    for (const [sockId, pres] of room.presence.entries()) {
+      if (pres.userId !== targetUserId) continue;
+
+      if (nextRole === 'removed') {
+        room.presence.delete(sockId);
+        room.roles.delete(sockId);
+        presenceChanged = true;
+        for (const [blockId, lock] of room.locks.entries()) {
+          if (lock.socketId === sockId) {
+            room.locks.delete(blockId);
+            locksChanged = true;
+          }
+        }
+        const sock = ioInstance.sockets.sockets.get(sockId);
+        if (sock) {
+          sock.emit('access-revoked', { docId, reason: 'Access was removed by the document owner.' });
+          void sock.leave(docId);
+        }
+      } else {
+        room.roles.set(sockId, nextRole);
+        if (nextRole === 'read') {
+          for (const [blockId, lock] of room.locks.entries()) {
+            if (lock.socketId === sockId) {
+              room.locks.delete(blockId);
+              locksChanged = true;
+            }
+          }
+        }
+        ioInstance.to(sockId).emit('access-updated', { docId, role: nextRole });
+      }
+    }
+
+    if (presenceChanged || locksChanged) {
+      broadcastRoomState(ioInstance, room);
+    }
+  }
+
+  notifyUser(targetUserId, 'documents-changed', { docId, action: nextRole });
+}
+
+export function revokeAllSharedAccess(docId: string, ownerId: string, affectedUserIds: string[]): void {
+  for (const uid of affectedUserIds) {
+    enforceRoomAccess(docId, uid, 'removed');
+  }
+  const room = rooms.get(docId);
+  if (room && ioInstance) {
+    for (const [sockId, pres] of room.presence.entries()) {
+      if (pres.userId !== ownerId) {
+        enforceRoomAccess(docId, pres.userId, 'removed');
+      }
+    }
+  }
+}
 
 /**
  * Converts a plain IASTNode into a Y.Map backed by Y.Text (content) and Y.Array (children).
@@ -175,6 +246,7 @@ async function getOrCreateRoom(docId: string): Promise<RoomState | null> {
         ydoc,
         presence: new Map(),
         locks: new Map(),
+        roles: new Map(),
         persistTimer: null,
         isPersisting: false,
       };
@@ -275,6 +347,7 @@ function broadcastRoomState(io: SocketIOServer, room: RoomState): void {
 }
 
 export function setupYjsSocketServer(io: SocketIOServer): void {
+  ioInstance = io;
   // Periodically prune expired block locks
   setInterval(() => {
     for (const room of rooms.values()) {
@@ -290,6 +363,12 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
   io.on('connection', (socket: Socket) => {
     const joinedRooms = new Set<string>();
 
+    socket.on('register-user', (payload: { userId?: string }) => {
+      if (payload?.userId) {
+        void socket.join(`user:${payload.userId}`);
+      }
+    });
+
     socket.on(
       'join-document',
       async (payload: {
@@ -303,6 +382,29 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
             return;
           }
 
+          const doc = await SyncDocument.findById(docId).select('ownerId visibility sharedWith').lean();
+          if (!doc) {
+            socket.emit('sync-error', { message: 'Document not found' });
+            return;
+          }
+
+          let role: 'owner' | 'full' | 'write' | 'read' | null = null;
+          if (doc.ownerId && String(doc.ownerId) === user.id) {
+            role = 'owner';
+          } else {
+            const sharedEntry = (doc.sharedWith || []).find((s) => s.userId === user.id);
+            if (sharedEntry) {
+              role = sharedEntry.role;
+            } else if (doc.visibility === 'shared') {
+              role = 'write';
+            }
+          }
+
+          if (!role) {
+            socket.emit('access-revoked', { docId, reason: 'You do not have access to this private document.' });
+            return;
+          }
+
           const room = await getOrCreateRoom(docId);
           if (!room) {
             socket.emit('sync-error', { message: 'Document not found' });
@@ -311,6 +413,7 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
 
           await socket.join(docId);
           joinedRooms.add(docId);
+          room.roles.set(socket.id, role);
 
           room.presence.set(socket.id, {
             socketId: socket.id,
@@ -347,6 +450,12 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
         const room = rooms.get(docId);
         if (!room) return;
 
+        const role = room.roles.get(socket.id);
+        if (role === 'read') {
+          socket.emit('access-denied', { docId, message: 'Read-only access cannot modify this document.' });
+          return;
+        }
+
         try {
           const binary = update instanceof Uint8Array ? update : new Uint8Array(update);
           Y.applyUpdate(room.ydoc, binary, socket.id);
@@ -377,6 +486,12 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
         const room = rooms.get(docId);
         if (!room) return;
 
+        const role = room.roles.get(socket.id);
+        if (role === 'read') {
+          socket.emit('access-denied', { docId, message: 'Read-only access cannot modify this document.' });
+          return;
+        }
+
         const existing = room.presence.get(socket.id);
         if (!existing) return;
 
@@ -396,6 +511,8 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
       const { docId, blockId } = payload || {};
       const room = rooms.get(docId);
       if (!room || !blockId) return;
+
+      if (room.roles.get(socket.id) === 'read') return;
 
       pruneExpiredLocks(room);
       const user = room.presence.get(socket.id);
