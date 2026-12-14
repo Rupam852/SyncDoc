@@ -14,6 +14,7 @@ import {
   enforceRoomAccess,
   getRoomSnapshot,
   invalidateRoomCache,
+  notifySharingToggled,
   notifyUser,
   persistRoomNow,
   revokeAllSharedAccess,
@@ -40,7 +41,7 @@ function generateShareCode(): string {
 type DocAccessRole = 'owner' | 'full' | 'write' | 'read' | null;
 
 function getUserDocRole(
-  doc: { ownerId?: unknown; visibility?: string; sharedWith?: ISharedUser[] },
+  doc: { ownerId?: unknown; visibility?: string; isSharingEnabled?: boolean; sharedWith?: ISharedUser[] },
   user: TokenPayload | null
 ): DocAccessRole {
   if (doc.ownerId && user && String(doc.ownerId) === user.sub) {
@@ -72,7 +73,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
 
     const docs = await SyncDocument.find(filter)
       .select(
-        'title slug icon version ownerId visibility shareCode defaultShareRole sharedWith createdBy tags blocks updatedAt createdAt'
+        'title slug icon version ownerId ownerEmail visibility isSharingEnabled shareCode defaultShareRole sharedWith blockedUsers createdBy tags blocks updatedAt createdAt'
       )
       .sort({ updatedAt: -1 })
       .lean();
@@ -87,11 +88,14 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
         icon: d.icon,
         version: d.version,
         ownerId: d.ownerId ? String(d.ownerId) : undefined,
+        ownerEmail: d.ownerEmail || '',
         visibility: d.visibility || 'private',
+        isSharingEnabled: Boolean(d.isSharingEnabled),
         myRole,
         defaultShareRole: d.defaultShareRole || 'write',
         shareCode: isOwner ? d.shareCode : undefined,
         sharedWith: isOwner ? d.sharedWith || [] : undefined,
+        blockedUsers: isOwner ? d.blockedUsers || [] : undefined,
         sharedCount: Array.isArray(d.sharedWith) ? d.sharedWith.length : 0,
         createdBy: d.createdBy,
         tags: d.tags,
@@ -107,7 +111,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-// Create a new document (defaults to private for logged-in users)
+// Create a new document (defaults to private with sharing OFF)
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = getAuthUser(req);
@@ -144,9 +148,12 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       title: sanitizeBlockContent(title || 'Untitled Document') || 'Untitled Document',
       icon: icon || '📄',
       ownerId: user?.sub || undefined,
+      ownerEmail: user?.email || '',
       visibility: docVisibility,
+      isSharingEnabled: false,
       defaultShareRole: 'write',
       sharedWith: [],
+      blockedUsers: [],
       createdBy: authorName,
       tags: Array.isArray(tags) ? tags.map((t) => sanitizeBlockContent(String(t))) : [],
       blocks: defaultBlocks,
@@ -176,12 +183,32 @@ router.post('/join', async (req: Request, res: Response, next: NextFunction) => 
 
     const doc = await SyncDocument.findOne({ shareCode: rawCode });
     if (!doc) {
-      res.status(404).json({ error: 'Not Found', message: 'Invalid or expired share code' });
+      res.status(404).json({
+        error: 'Not Found',
+        message: 'File does not exist or the share code is invalid.',
+      });
       return;
     }
 
     if (doc.ownerId && String(doc.ownerId) === user.sub) {
       res.json({ documentId: String(doc._id), role: 'owner', alreadyOwner: true });
+      return;
+    }
+
+    const isBlocked = (doc.blockedUsers || []).some((b) => b.userId === user.sub);
+    if (isBlocked) {
+      res.status(403).json({
+        error: 'Blocked',
+        message: 'You have been blocked from accessing this file by the owner.',
+      });
+      return;
+    }
+
+    if (!doc.isSharingEnabled) {
+      res.status(403).json({
+        error: 'SharingDisabled',
+        message: `Sharing is currently turned OFF by the owner (${doc.ownerEmail || doc.createdBy}).`,
+      });
       return;
     }
 
@@ -218,7 +245,7 @@ router.post('/join', async (req: Request, res: Response, next: NextFunction) => 
   }
 });
 
-// Generate or configure Share Code + defaultShareRole (Owner only)
+// Toggle Sharing ON/OFF, generate Share Code, or set defaultShareRole (Owner only)
 router.post('/:id/share', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = getAuthUser(req);
@@ -233,6 +260,11 @@ router.post('/:id/share', async (req: Request, res: Response, next: NextFunction
       return;
     }
 
+    const prevSharing = Boolean(doc.isSharingEnabled);
+    if (typeof req.body?.isSharingEnabled === 'boolean') {
+      doc.isSharingEnabled = req.body.isSharingEnabled;
+    }
+
     const requestedRole = req.body?.defaultShareRole as ShareRole | undefined;
     if (requestedRole && VALID_ROLES.includes(requestedRole)) {
       doc.defaultShareRole = requestedRole;
@@ -242,11 +274,29 @@ router.post('/:id/share', async (req: Request, res: Response, next: NextFunction
       doc.shareCode = generateShareCode();
     }
 
+    if (!doc.ownerEmail && user.email) {
+      doc.ownerEmail = user.email;
+    }
+
     await doc.save();
+
+    if (prevSharing !== doc.isSharingEnabled) {
+      notifySharingToggled(
+        String(doc._id),
+        doc.isSharingEnabled,
+        user.sub,
+        doc.createdBy || user.name,
+        doc.ownerEmail || user.email,
+        doc.sharedWith.map((s) => s.userId)
+      );
+    }
+
     res.json({
+      isSharingEnabled: doc.isSharingEnabled,
       shareCode: doc.shareCode,
       defaultShareRole: doc.defaultShareRole,
       sharedWith: doc.sharedWith,
+      blockedUsers: doc.blockedUsers,
     });
   } catch (err) {
     next(err);
@@ -276,9 +326,11 @@ router.post('/:id/share/regenerate', async (req: Request, res: Response, next: N
     revokeAllSharedAccess(String(doc._id), user.sub, affectedUserIds);
 
     res.json({
+      isSharingEnabled: doc.isSharingEnabled,
       shareCode: doc.shareCode,
       defaultShareRole: doc.defaultShareRole,
       sharedWith: [],
+      blockedUsers: doc.blockedUsers,
     });
   } catch (err) {
     next(err);
@@ -323,7 +375,7 @@ router.patch('/:id/share/users/:targetUserId', async (req: Request, res: Respons
   }
 });
 
-// Remove a specific shared user's access (Owner only)
+// Remove a specific shared user's access (Owner only — can rejoin with code)
 router.delete('/:id/share/users/:targetUserId', async (req: Request, res: Response, next: NextFunction) => {
   try {
     const user = getAuthUser(req);
@@ -350,6 +402,68 @@ router.delete('/:id/share/users/:targetUserId', async (req: Request, res: Respon
   }
 });
 
+// Block a specific user (Owner only — removes access AND prevents rejoining with code)
+router.post('/:id/share/users/:targetUserId/block', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = getAuthUser(req);
+    const doc = await SyncDocument.findById(req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: 'Not Found', message: 'Document not found' });
+      return;
+    }
+
+    if (!user || (doc.ownerId && String(doc.ownerId) !== user.sub)) {
+      res.status(403).json({ error: 'Forbidden', message: 'Only the owner can block users' });
+      return;
+    }
+
+    const targetId = String(req.params.targetUserId);
+    const target = doc.sharedWith.find((s) => s.userId === targetId);
+    doc.sharedWith = doc.sharedWith.filter((s) => s.userId !== targetId);
+
+    if (!doc.blockedUsers.some((b) => b.userId === targetId)) {
+      doc.blockedUsers.push({
+        userId: targetId,
+        name: target?.name || 'Blocked User',
+        email: target?.email || '',
+        blockedAt: new Date(),
+      });
+    }
+
+    await doc.save();
+    enforceRoomAccess(String(doc._id), targetId, 'removed');
+
+    res.json({ sharedWith: doc.sharedWith, blockedUsers: doc.blockedUsers });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Unblock a user (Owner only)
+router.delete('/:id/share/blocked/:targetUserId', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = getAuthUser(req);
+    const doc = await SyncDocument.findById(req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: 'Not Found', message: 'Document not found' });
+      return;
+    }
+
+    if (!user || (doc.ownerId && String(doc.ownerId) !== user.sub)) {
+      res.status(403).json({ error: 'Forbidden', message: 'Only the owner can unblock users' });
+      return;
+    }
+
+    const targetId = String(req.params.targetUserId);
+    doc.blockedUsers = doc.blockedUsers.filter((b) => b.userId !== targetId);
+    await doc.save();
+
+    res.json({ blockedUsers: doc.blockedUsers });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Get single document by ID
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -364,6 +478,16 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
     const role = getUserDocRole(doc, user);
     if (!role) {
       res.status(403).json({ error: 'Forbidden', message: 'You do not have access to this document' });
+      return;
+    }
+
+    if (role !== 'owner' && doc.visibility !== 'shared' && !doc.isSharingEnabled) {
+      res.status(403).json({
+        error: 'SharingPaused',
+        message: 'Shared file is private. Please contact the file owner.',
+        ownerName: doc.createdBy,
+        ownerEmail: doc.ownerEmail || '',
+      });
       return;
     }
 
@@ -387,6 +511,11 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     const role = getUserDocRole(doc, user);
     if (!role || role === 'read') {
       res.status(403).json({ error: 'Forbidden', message: 'You do not have write permission for this document' });
+      return;
+    }
+
+    if (role !== 'owner' && doc.visibility !== 'shared' && !doc.isSharingEnabled) {
+      res.status(403).json({ error: 'SharingPaused', message: 'Shared file is currently private.' });
       return;
     }
 
@@ -434,6 +563,10 @@ router.delete('/:id', async (req: Request, res: Response, next: NextFunction) =>
 
     for (const uid of affectedUserIds) {
       notifyUser(uid, 'documents-changed', { docId: String(req.params.id), action: 'deleted' });
+      notifyUser(uid, 'access-revoked', {
+        docId: String(req.params.id),
+        reason: 'This file was deleted by the owner.',
+      });
     }
 
     res.json({ deleted: true, id: req.params.id });

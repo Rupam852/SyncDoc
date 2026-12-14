@@ -111,6 +111,54 @@ export function revokeAllSharedAccess(docId: string, ownerId: string, affectedUs
   }
 }
 
+export function notifySharingToggled(
+  docId: string,
+  isSharingEnabled: boolean,
+  ownerId: string,
+  ownerName: string,
+  ownerEmail: string,
+  sharedUserIds: string[]
+): void {
+  const room = rooms.get(docId);
+  if (!isSharingEnabled && room && ioInstance) {
+    let locksChanged = false;
+    let presenceChanged = false;
+
+    for (const [sockId, pres] of room.presence.entries()) {
+      if (pres.userId === ownerId) continue;
+      room.presence.delete(sockId);
+      room.roles.delete(sockId);
+      presenceChanged = true;
+
+      for (const [blockId, lock] of room.locks.entries()) {
+        if (lock.socketId === sockId) {
+          room.locks.delete(blockId);
+          locksChanged = true;
+        }
+      }
+
+      const sock = ioInstance.sockets.sockets.get(sockId);
+      if (sock) {
+        sock.emit('sharing-paused', { docId, ownerName, ownerEmail });
+        void sock.leave(docId);
+      }
+    }
+
+    if (presenceChanged || locksChanged) {
+      broadcastRoomState(ioInstance, room);
+    }
+  }
+
+  for (const uid of sharedUserIds) {
+    notifyUser(uid, 'documents-changed', { docId, isSharingEnabled });
+    if (isSharingEnabled) {
+      notifyUser(uid, 'sharing-resumed', { docId });
+    } else {
+      notifyUser(uid, 'sharing-paused', { docId, ownerName, ownerEmail });
+    }
+  }
+}
+
 /**
  * Converts a plain IASTNode into a Y.Map backed by Y.Text (content) and Y.Array (children).
  */
@@ -382,22 +430,44 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
             return;
           }
 
-          const doc = await SyncDocument.findById(docId).select('ownerId visibility sharedWith').lean();
+          const doc = await SyncDocument.findById(docId)
+            .select('ownerId ownerEmail createdBy visibility isSharingEnabled sharedWith blockedUsers')
+            .lean();
           if (!doc) {
             socket.emit('sync-error', { message: 'Document not found' });
             return;
           }
 
           let role: 'owner' | 'full' | 'write' | 'read' | null = null;
+          let isPausedForUser = false;
+
           if (doc.ownerId && String(doc.ownerId) === user.id) {
             role = 'owner';
           } else {
+            const isBlocked = (doc.blockedUsers || []).some((b) => b.userId === user.id);
+            if (isBlocked) {
+              socket.emit('access-revoked', { docId, reason: 'You have been blocked from this file by the owner.' });
+              return;
+            }
             const sharedEntry = (doc.sharedWith || []).find((s) => s.userId === user.id);
             if (sharedEntry) {
-              role = sharedEntry.role;
+              if (!doc.isSharingEnabled && doc.visibility !== 'shared') {
+                isPausedForUser = true;
+              } else {
+                role = sharedEntry.role;
+              }
             } else if (doc.visibility === 'shared') {
               role = 'write';
             }
+          }
+
+          if (isPausedForUser) {
+            socket.emit('sharing-paused', {
+              docId,
+              ownerName: doc.createdBy || 'Document Owner',
+              ownerEmail: doc.ownerEmail || '',
+            });
+            return;
           }
 
           if (!role) {
