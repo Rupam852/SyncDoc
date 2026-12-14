@@ -59,10 +59,13 @@ export function sanitizeHTMLOutput(html: string): string {
   return DOMPurify.sanitize(html, {
     ALLOWED_TAGS: [
       'h1', 'h2', 'h3', 'h4', 'p', 'pre', 'code', 'ul', 'ol', 'li',
-      'blockquote', 'hr', 'div', 'span', 'strong', 'em', 'input', 'label',
-      'section', 'article', 'header', 'footer',
+      'blockquote', 'hr', 'div', 'span', 'strong', 'em', 'del', 'a', 'br',
+      'input', 'label', 'section', 'article', 'header', 'footer',
     ],
-    ALLOWED_ATTR: ['class', 'type', 'checked', 'disabled', 'data-block-id', 'data-lang'],
+    ALLOWED_ATTR: [
+      'class', 'type', 'checked', 'disabled', 'data-block-id', 'data-lang',
+      'href', 'target', 'rel',
+    ],
     FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'form', 'svg', 'math'],
     FORBID_ATTR: ['onerror', 'onload', 'onclick', 'onmouseover', 'style'],
   });

@@ -2,6 +2,19 @@ import PDFDocument from 'pdfkit';
 import { IASTNode, ISyncDocument } from '../../../subhankari-database/src/models/Document';
 import { escapeHtml, sanitizeBlockContent, sanitizeHTMLOutput } from './sanitizer';
 
+function renderInlineMarkdown(raw: string): string {
+  let html = escapeHtml(sanitizeBlockContent(raw));
+  html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  html = html.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^)]+)\)/gi,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+  );
+  html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/~~([^~\n]+)~~/g, '<del>$1</del>');
+  html = html.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
+  return html.replace(/\n/g, '<br />');
+}
+
 function renderNodeToHtml(node: IASTNode, depth = 0): string {
   const safeId = escapeHtml(node.id);
   const childrenHtml =
@@ -14,11 +27,11 @@ function renderNodeToHtml(node: IASTNode, depth = 0): string {
   switch (node.type) {
     case 'heading': {
       const level = [1, 2, 3].includes(Number(node.props?.level)) ? Number(node.props.level) : 1;
-      const text = escapeHtml(sanitizeBlockContent(node.content));
+      const text = renderInlineMarkdown(node.content);
       return `<h${level} data-block-id="${safeId}">${text}</h${level}>${childrenHtml}`;
     }
     case 'paragraph': {
-      const text = escapeHtml(sanitizeBlockContent(node.content));
+      const text = renderInlineMarkdown(node.content);
       return `<p data-block-id="${safeId}">${text}</p>${childrenHtml}`;
     }
     case 'code': {
@@ -28,7 +41,7 @@ function renderNodeToHtml(node: IASTNode, depth = 0): string {
     }
     case 'list': {
       const listType = node.props?.listType || 'bullet';
-      const text = escapeHtml(sanitizeBlockContent(node.content));
+      const text = renderInlineMarkdown(node.content);
       if (listType === 'check') {
         const checked = node.props?.checked ? 'checked' : '';
         return `<ul class="checklist" data-block-id="${safeId}"><li><input type="checkbox" ${checked} disabled /> <span>${text}</span>${childrenHtml}</li></ul>`;
@@ -37,18 +50,18 @@ function renderNodeToHtml(node: IASTNode, depth = 0): string {
       return `<${tag} data-block-id="${safeId}"><li>${text}${childrenHtml}</li></${tag}>`;
     }
     case 'blockquote': {
-      const text = escapeHtml(sanitizeBlockContent(node.content));
+      const text = renderInlineMarkdown(node.content);
       return `<blockquote data-block-id="${safeId}">${text}${childrenHtml}</blockquote>`;
     }
     case 'callout': {
       const tone = escapeHtml(String(node.props?.tone || 'info'));
-      const text = escapeHtml(sanitizeBlockContent(node.content));
+      const text = renderInlineMarkdown(node.content);
       return `<div class="callout callout-${tone}" data-block-id="${safeId}">${text}${childrenHtml}</div>`;
     }
     case 'divider':
       return `<hr data-block-id="${safeId}" />`;
     default: {
-      const text = escapeHtml(sanitizeBlockContent(node.content));
+      const text = renderInlineMarkdown(node.content);
       return `<p data-block-id="${safeId}">${text}</p>${childrenHtml}`;
     }
   }
