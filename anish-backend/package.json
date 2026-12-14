@@ -1,0 +1,38 @@
+{
+  "name": "syncdoc-backend",
+  "version": "1.0.0",
+  "description": "SyncDoc Collaborative Document Engine with AST Conflict Resolution & Yjs CRDT",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "seed": "tsx src/db/seed.ts",
+    "stress-test": "tsx src/scripts/stressTest.ts"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dompurify": "^3.2.4",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsdom": "^26.0.0",
+    "mongoose": "^8.12.1",
+    "nodemailer": "^10.6.7",
+    "pdfkit": "^0.16.0",
+    "socket.io": "^4.8.1",
+    "uuid": "^11.1.0",
+    "yjs": "^13.6.24"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.17",
+    "@types/dompurify": "^3.2.0",
+    "@types/express": "^5.0.0",
+    "@types/jsdom": "^21.1.7",
+    "@types/node": "^22.13.10",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.13.7",
+    "socket.io-client": "^4.8.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}

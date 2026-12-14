@@ -1,0 +1,310 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+:root {
+  --background: #eef2ff;
+  --foreground: #0f172a;
+  --card: rgba(255, 255, 255, 0.72);
+  --card-foreground: #0f172a;
+  --popover: rgba(255, 255, 255, 0.88);
+  --popover-foreground: #0f172a;
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: rgba(241, 245, 249, 0.75);
+  --secondary-foreground: #1e293b;
+  --muted: rgba(226, 232, 240, 0.55);
+  --muted-foreground: #475569;
+  --accent: rgba(224, 231, 255, 0.75);
+  --accent-foreground: #3730a3;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(148, 163, 184, 0.28);
+  --input: rgba(148, 163, 184, 0.42);
+  --ring: #6366f1;
+}
+
+.dark {
+  --background: #060913;
+  --foreground: #f1f5f9;
+  --card: rgba(17, 24, 39, 0.68);
+  --card-foreground: #f1f5f9;
+  --popover: rgba(30, 41, 59, 0.88);
+  --popover-foreground: #f1f5f9;
+  --primary: #6366f1;
+  --primary-foreground: #ffffff;
+  --secondary: rgba(30, 41, 59, 0.72);
+  --secondary-foreground: #e2e8f0;
+  --muted: rgba(30, 41, 59, 0.55);
+  --muted-foreground: #94a3b8;
+  --accent: rgba(49, 46, 129, 0.6);
+  --accent-foreground: #c7d2fe;
+  --destructive: #dc2626;
+  --destructive-foreground: #ffffff;
+  --border: rgba(148, 163, 184, 0.16);
+  --input: rgba(148, 163, 184, 0.25);
+  --ring: #818cf8;
+}
+
+@layer base {
+  * {
+    border-color: var(--border);
+  }
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    background-image:
+      radial-gradient(at 12% 15%, rgba(99, 102, 241, 0.18) 0px, transparent 50%),
+      radial-gradient(at 88% 12%, rgba(14, 165, 233, 0.14) 0px, transparent 48%),
+      radial-gradient(at 75% 88%, rgba(168, 85, 247, 0.14) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+  .dark body {
+    background-image:
+      radial-gradient(at 15% 18%, rgba(79, 70, 229, 0.26) 0px, transparent 52%),
+      radial-gradient(at 85% 15%, rgba(14, 165, 233, 0.18) 0px, transparent 48%),
+      radial-gradient(at 70% 85%, rgba(139, 92, 246, 0.18) 0px, transparent 52%);
+  }
+}
+
+.glass-surface {
+  background-color: var(--card);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  box-shadow:
+    0 4px 24px -4px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.45);
+}
+
+.dark .glass-surface {
+  box-shadow:
+    0 8px 32px -4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Sleek auto-hiding thin scrollbars (Modern Web Guidance) */
+* {
+  --scrollbar-thumb: transparent;
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*:hover,
+*:focus-within {
+  --scrollbar-thumb: rgba(71, 85, 105, 0.55);
+}
+
+.dark *:hover,
+.dark *:focus-within {
+  --scrollbar-thumb: rgba(148, 163, 184, 0.48);
+}
+
+@media (prefers-contrast: more) {
+  * {
+    --scrollbar-thumb: #475569;
+  }
+  .dark * {
+    --scrollbar-thumb: #cbd5e1;
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
+
+/* Native <dialog> modal rules & entry animations (Modern Web Guidance) */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: opacity 220ms ease-out;
+}
+
+dialog[open] {
+  opacity: 1;
+  transform: scale(1) translateY(0);
+  transition:
+    opacity 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    transform: scale(0.94) translateY(8px);
+  }
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+@keyframes glassPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes progressFill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.animate-glass-pop {
+  animation: glassPopIn 280ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-progress-fill {
+  transform-origin: left;
+  animation: progressFill 850ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  opacity: 0;
+  animation: fadeUp 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes softFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-soft-fade {
+  animation: softFade 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes sdBackFloat {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-1.2px, -1.2px);
+  }
+}
+
+@keyframes sdFrontFloat {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1.2px, 1.2px);
+  }
+}
+
+@keyframes sdLineSync {
+  0% {
+    stroke-dashoffset: 18;
+    opacity: 0.35;
+  }
+  35%,
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -18;
+    opacity: 0.35;
+  }
+}
+
+.animate-sd-back {
+  animation: sdBackFloat 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-sd-front {
+  animation: sdFrontFloat 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-sd-line {
+  stroke-dasharray: 18;
+  animation: sdLineSync 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog[open],
+  dialog::backdrop,
+  .animate-glass-pop,
+  .animate-progress-fill,
+  .animate-fade-up,
+  .animate-sd-back,
+  .animate-sd-front,
+  .animate-sd-line {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
