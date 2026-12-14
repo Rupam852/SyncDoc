@@ -90,67 +90,67 @@ export function DocumentSidebar({
     .toUpperCase();
 
   return (
-    <aside className="flex h-full w-76 shrink-0 flex-col border-r border-border glass-surface">
+    <aside className="flex h-full w-80 shrink-0 flex-col border-r border-border glass-surface">
       {/* Brand Header */}
-      <div className="flex items-center justify-between border-b border-border/70 px-4 py-3.5">
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-4">
         <div className="flex items-center gap-3">
-          <SyncDocLogo className="h-9 w-9 rounded-xl" />
+          <SyncDocLogo className="h-10 w-10 rounded-xl" />
           <div>
-            <h1 className="text-sm font-bold tracking-tight">SyncDoc</h1>
-            <p className="text-[11px] text-muted-foreground">AST + Yjs CRDT Engine</p>
+            <h1 className="text-base font-bold tracking-tight">SyncDoc</h1>
+            <p className="text-xs text-muted-foreground">AST + Yjs CRDT Engine</p>
           </div>
         </div>
       </div>
 
       {/* Create & Search Controls */}
-      <div className="border-b border-border/70 p-3 space-y-2.5">
+      <div className="border-b border-border/70 p-3.5 space-y-3">
         <form
           onSubmit={handleCreate}
-          className="rounded-xl border border-border/80 bg-background/40 p-2 space-y-2"
+          className="rounded-xl border border-border/80 bg-background/40 p-2.5 space-y-2.5"
         >
-          <div className="flex gap-1.5">
+          <div className="flex gap-2">
             <Input
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
               placeholder="New document title..."
-              className="h-8 text-xs bg-card/70 border-border/60"
+              className="h-9 text-sm bg-card/70 border-border/60"
             />
             <Button
               type="submit"
               size="icon"
               title="Create document"
               aria-label="Create document"
-              className="h-8 w-8 shrink-0 rounded-lg"
+              className="h-9 w-9 shrink-0 rounded-lg"
             >
               <FilePlus2 className="h-4 w-4" />
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 rounded-lg bg-muted/70 p-0.5 text-[11px]">
+          <div className="grid grid-cols-2 rounded-lg bg-muted/70 p-1 text-xs">
             <button
               type="button"
               onClick={() => setNewVisibility('shared')}
               className={cn(
-                'flex items-center justify-center gap-1.5 rounded-md py-1 font-medium transition-all cursor-pointer',
+                'flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-all cursor-pointer',
                 newVisibility === 'shared'
                   ? 'bg-card text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Globe className="h-3 w-3 text-emerald-500" />
+              <Globe className="h-3.5 w-3.5 text-emerald-500" />
               Shared
             </button>
             <button
               type="button"
               onClick={() => setNewVisibility('private')}
               className={cn(
-                'flex items-center justify-center gap-1.5 rounded-md py-1 font-medium transition-all cursor-pointer',
+                'flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-all cursor-pointer',
                 newVisibility === 'private'
                   ? 'bg-card text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Lock className="h-3 w-3 text-amber-500" />
+              <Lock className="h-3.5 w-3.5 text-amber-500" />
               Private
             </button>
           </div>
@@ -158,28 +158,28 @@ export function DocumentSidebar({
 
         {/* Search */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search documents..."
-            className="h-8 pl-8 pr-7 text-xs bg-background/40 border-border/60"
+            className="h-9 pl-9 pr-8 text-sm bg-background/40 border-border/60"
           />
           {search && (
             <button
               type="button"
               onClick={() => setSearch('')}
               aria-label="Clear search"
-              className="absolute right-2 top-2 rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+              className="absolute right-2.5 top-2.5 rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           )}
         </div>
       </div>
 
       {/* Filter Tabs with Counts */}
-      <div className="grid grid-cols-3 border-b border-border/70 px-3 py-2 gap-1 text-[11px]">
+      <div className="grid grid-cols-3 border-b border-border/70 px-3.5 py-2.5 gap-1.5 text-xs">
         {(
           [
             { key: 'all', label: `All (${documents.length})` },
