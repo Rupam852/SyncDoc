@@ -7,6 +7,7 @@ import {
   LogOut,
   Search,
   Trash2,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CollaboratorIdentity, DocumentSummary } from '@/types/ast';
@@ -28,6 +29,16 @@ interface DocumentSidebarProps {
 
 type DocFilter = 'all' | 'mine' | 'shared';
 
+function formatRelativeTime(iso: string): string {
+  const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
+  if (diffSec < 60) return 'just now';
+  const mins = Math.floor(diffSec / 60);
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
 export function DocumentSidebar({
   documents,
   activeDocId,
@@ -44,6 +55,11 @@ export function DocumentSidebar({
   const [newVisibility, setNewVisibility] = useState<'private' | 'shared'>('shared');
   const [filter, setFilter] = useState<DocFilter>('all');
   const [avatarFailed, setAvatarFailed] = useState(false);
+
+  const myCount = documents.filter(
+    (d) => d.ownerId === identity.id || d.createdBy === identity.name
+  ).length;
+  const sharedCount = documents.filter((d) => d.visibility !== 'private').length;
 
   const filtered = documents.filter((d) => {
     const matchesSearch = d.title.toLowerCase().includes(search.toLowerCase());
@@ -68,81 +84,101 @@ export function DocumentSidebar({
     .toUpperCase();
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-border glass-surface">
+    <aside className="flex h-full w-76 shrink-0 flex-col border-r border-border glass-surface">
       {/* Brand Header */}
-      <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
-        <div className="flex items-center gap-2.5">
-          <SyncDocLogo className="h-8 w-8 rounded-lg" />
+      <div className="flex items-center justify-between border-b border-border/70 px-4 py-3.5">
+        <div className="flex items-center gap-3">
+          <SyncDocLogo className="h-9 w-9 rounded-xl" />
           <div>
-            <h1 className="text-sm font-semibold tracking-tight">SyncDoc</h1>
+            <h1 className="text-sm font-bold tracking-tight">SyncDoc</h1>
             <p className="text-[11px] text-muted-foreground">AST + Yjs CRDT Engine</p>
           </div>
         </div>
       </div>
 
-      {/* Create New Document */}
-      <form onSubmit={handleCreate} className="border-b border-border p-3 space-y-2">
-        <div className="flex gap-1.5">
-          <Input
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="New document title..."
-            className="h-8 text-xs"
-          />
-          <Button type="submit" size="icon" title="Create document" className="h-8 w-8 shrink-0">
-            <FilePlus2 className="h-4 w-4" />
-          </Button>
-        </div>
+      {/* Create & Search Controls */}
+      <div className="border-b border-border/70 p-3 space-y-2.5">
+        <form
+          onSubmit={handleCreate}
+          className="rounded-xl border border-border/80 bg-background/40 p-2 space-y-2"
+        >
+          <div className="flex gap-1.5">
+            <Input
+              value={newTitle}
+              onChange={(e) => setNewTitle(e.target.value)}
+              placeholder="New document title..."
+              className="h-8 text-xs bg-card/70 border-border/60"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              title="Create document"
+              aria-label="Create document"
+              className="h-8 w-8 shrink-0 rounded-lg"
+            >
+              <FilePlus2 className="h-4 w-4" />
+            </Button>
+          </div>
 
-        <div className="flex items-center justify-between gap-1.5">
-          <div className="grid grid-cols-2 flex-1 rounded-lg bg-muted p-0.5 text-[11px]">
+          <div className="grid grid-cols-2 rounded-lg bg-muted/70 p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setNewVisibility('shared')}
               className={cn(
-                'flex items-center justify-center gap-1 rounded-md py-1 font-medium transition-colors cursor-pointer',
+                'flex items-center justify-center gap-1.5 rounded-md py-1 font-medium transition-all cursor-pointer',
                 newVisibility === 'shared'
                   ? 'bg-card text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Globe className="h-3 w-3" />
+              <Globe className="h-3 w-3 text-emerald-500" />
               Shared
             </button>
             <button
               type="button"
               onClick={() => setNewVisibility('private')}
               className={cn(
-                'flex items-center justify-center gap-1 rounded-md py-1 font-medium transition-colors cursor-pointer',
+                'flex items-center justify-center gap-1.5 rounded-md py-1 font-medium transition-all cursor-pointer',
                 newVisibility === 'private'
                   ? 'bg-card text-foreground shadow-xs'
                   : 'text-muted-foreground hover:text-foreground'
               )}
             >
-              <Lock className="h-3 w-3" />
+              <Lock className="h-3 w-3 text-amber-500" />
               Private
             </button>
           </div>
-        </div>
+        </form>
 
+        {/* Search */}
         <div className="relative">
-          <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
+          <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search documents..."
-            className="h-7.5 pl-8 text-xs bg-muted/50 border-transparent"
+            className="h-8 pl-8 pr-7 text-xs bg-background/40 border-border/60"
           />
+          {search && (
+            <button
+              type="button"
+              onClick={() => setSearch('')}
+              aria-label="Clear search"
+              className="absolute right-2 top-2 rounded p-0.5 text-muted-foreground hover:text-foreground cursor-pointer"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
-      </form>
+      </div>
 
-      {/* Filter Tabs */}
-      <div className="grid grid-cols-3 border-b border-border px-2 py-1.5 gap-1 text-[11px]">
+      {/* Filter Tabs with Counts */}
+      <div className="grid grid-cols-3 border-b border-border/70 px-3 py-2 gap-1 text-[11px]">
         {(
           [
-            { key: 'all', label: 'All' },
-            { key: 'mine', label: 'My Files' },
-            { key: 'shared', label: 'Shared' },
+            { key: 'all', label: `All (${documents.length})` },
+            { key: 'mine', label: `My (${myCount})` },
+            { key: 'shared', label: `Shared (${sharedCount})` },
           ] as const
         ).map((tab) => (
           <button
@@ -150,10 +186,10 @@ export function DocumentSidebar({
             type="button"
             onClick={() => setFilter(tab.key)}
             className={cn(
-              'rounded-md py-1 font-medium transition-colors cursor-pointer',
+              'rounded-lg py-1.5 font-medium transition-all cursor-pointer',
               filter === tab.key
-                ? 'bg-accent text-accent-foreground'
-                : 'text-muted-foreground hover:bg-muted'
+                ? 'bg-primary text-primary-foreground shadow-xs'
+                : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'
             )}
           >
             {tab.label}
@@ -162,15 +198,18 @@ export function DocumentSidebar({
       </div>
 
       {/* Document List */}
-      <div className="flex-1 overflow-y-auto p-2 space-y-1">
-        <div className="px-2 py-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          Documents ({filtered.length})
-        </div>
-
+      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
         {loading && documents.length === 0 ? (
-          <div className="p-4 text-center text-xs text-muted-foreground">Loading documents...</div>
+          <div className="p-6 text-center text-xs text-muted-foreground">
+            Loading documents...
+          </div>
         ) : filtered.length === 0 ? (
-          <div className="p-4 text-center text-xs text-muted-foreground">No matching documents</div>
+          <div className="rounded-xl border border-dashed border-border p-6 text-center space-y-1">
+            <p className="text-xs font-medium text-foreground">No documents found</p>
+            <p className="text-[11px] text-muted-foreground">
+              Create a new document above to get started.
+            </p>
+          </div>
         ) : (
           filtered.map((doc) => {
             const isActive = doc._id === activeDocId;
@@ -180,33 +219,54 @@ export function DocumentSidebar({
             return (
               <div
                 key={doc._id}
-                className={cn(
-                  'group flex items-center justify-between rounded-lg px-2.5 py-2 text-sm transition-colors cursor-pointer',
-                  isActive
-                    ? 'bg-accent text-accent-foreground font-medium'
-                    : 'hover:bg-muted text-foreground'
-                )}
+                role="button"
+                tabIndex={0}
                 onClick={() => onSelectDoc(doc._id)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onSelectDoc(doc._id);
+                  }
+                }}
+                className={cn(
+                  'group relative flex items-center justify-between rounded-xl px-2.5 py-2.5 text-sm transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  isActive
+                    ? 'bg-accent/90 text-accent-foreground shadow-xs border border-primary/20'
+                    : 'hover:bg-muted/60 text-foreground border border-transparent'
+                )}
               >
-                <div className="flex min-w-0 items-center gap-2">
-                  <span className="text-base shrink-0">{doc.icon || '📄'}</span>
+                {/* Material 3 Active Left Pill */}
+                {isActive && (
+                  <span className="absolute left-1 top-1/2 -translate-y-1/2 h-6 w-1 rounded-full bg-primary" />
+                )}
+
+                <div className={cn('flex min-w-0 items-center gap-2.5', isActive && 'pl-1.5')}>
+                  <div
+                    className={cn(
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs',
+                      isPrivate
+                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                        : 'border-primary/20 bg-primary/10 text-primary'
+                    )}
+                  >
+                    {isPrivate ? <Lock className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
+                  </div>
+
                   <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <span className="truncate text-xs font-medium">{doc.title}</span>
-                      {isPrivate ? (
-                        <Lock className="h-3 w-3 shrink-0 text-amber-500" />
-                      ) : (
-                        <Globe className="h-3 w-3 shrink-0 text-emerald-500/80" />
-                      )}
+                    <div className="truncate text-xs font-semibold leading-tight">
+                      {doc.title}
                     </div>
-                    <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 truncate">
-                      <FileText className="h-2.5 w-2.5 shrink-0" />
-                      {doc.blockCount} blocks · {isOwner ? 'You' : doc.createdBy}
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground truncate">
+                      <span>{doc.blockCount} blocks</span>
+                      <span>·</span>
+                      <span>{isOwner ? 'You' : doc.createdBy}</span>
+                      <span>·</span>
+                      <span>{formatRelativeTime(doc.updatedAt)}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                   {isOwner && (
                     <button
                       type="button"
@@ -215,9 +275,13 @@ export function DocumentSidebar({
                         e.stopPropagation();
                         onToggleVisibility(doc._id, isPrivate ? 'shared' : 'private');
                       }}
-                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                      className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
                     >
-                      {isPrivate ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                      {isPrivate ? (
+                        <Globe className="h-3.5 w-3.5" />
+                      ) : (
+                        <Lock className="h-3.5 w-3.5" />
+                      )}
                     </button>
                   )}
                   <button
@@ -227,7 +291,7 @@ export function DocumentSidebar({
                       e.stopPropagation();
                       onDeleteDoc(doc._id);
                     }}
-                    className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                    className="rounded-md p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -239,25 +303,28 @@ export function DocumentSidebar({
       </div>
 
       {/* Logged-in Collaborator Profile & Sign Out */}
-      <div className="border-t border-border bg-muted/30 p-3">
-        <div className="flex items-center justify-between gap-2">
+      <div className="border-t border-border/70 p-3">
+        <div className="flex items-center justify-between gap-2 rounded-xl border border-border/70 bg-background/40 px-2.5 py-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            {identity.avatarUrl && !avatarFailed ? (
-              <img
-                src={identity.avatarUrl}
-                alt={identity.name}
-                referrerPolicy="no-referrer"
-                onError={() => setAvatarFailed(true)}
-                className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-primary/30 shadow-xs"
-              />
-            ) : (
-              <div
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
-                style={{ backgroundColor: identity.color }}
-              >
-                {initials}
-              </div>
-            )}
+            <div className="relative shrink-0">
+              {identity.avatarUrl && !avatarFailed ? (
+                <img
+                  src={identity.avatarUrl}
+                  alt={identity.name}
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  className="h-8 w-8 rounded-full object-cover ring-2 ring-primary/30 shadow-xs"
+                />
+              ) : (
+                <div
+                  className="flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
+                  style={{ backgroundColor: identity.color }}
+                >
+                  {initials}
+                </div>
+              )}
+              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-card bg-emerald-500" />
+            </div>
             <div className="min-w-0">
               <div className="truncate text-xs font-semibold text-foreground">{identity.name}</div>
               <div className="truncate text-[10px] text-muted-foreground">
@@ -271,7 +338,7 @@ export function DocumentSidebar({
             onClick={onLogout}
             title="Sign out"
             aria-label="Sign out"
-            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+            className="h-8 w-8 shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
           >
             <LogOut className="h-4 w-4" />
           </Button>
