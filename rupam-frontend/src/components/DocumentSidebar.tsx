@@ -229,6 +229,7 @@ export function DocumentSidebar({
                 tabIndex={0}
                 onClick={() => onSelectDoc(doc._id)}
                 onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return;
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();
                     onSelectDoc(doc._id);
@@ -269,6 +270,7 @@ export function DocumentSidebar({
                           value={editingTitle}
                           onChange={(e) => setEditingTitle(e.target.value)}
                           onKeyDown={(e) => {
+                            e.stopPropagation();
                             if (e.key === 'Enter') {
                               onRenameDoc(doc._id, editingTitle);
                               setEditingId(null);
