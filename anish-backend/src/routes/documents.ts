@@ -457,10 +457,28 @@ router.delete('/:id/share/blocked/:targetUserId', async (req: Request, res: Resp
     }
 
     const targetId = String(req.params.targetUserId);
+    const blockedEntry = doc.blockedUsers.find((b) => b.userId === targetId);
     doc.blockedUsers = doc.blockedUsers.filter((b) => b.userId !== targetId);
-    await doc.save();
 
-    res.json({ blockedUsers: doc.blockedUsers });
+    if (!doc.sharedWith.some((s) => s.userId === targetId)) {
+      const dbUser = await User.findById(targetId).lean();
+      if (dbUser || blockedEntry) {
+        doc.sharedWith.push({
+          userId: targetId,
+          name: dbUser?.name || blockedEntry?.name || 'Collaborator',
+          email: dbUser?.email || blockedEntry?.email || '',
+          color: dbUser?.color || '#6366f1',
+          avatarUrl: dbUser?.avatarUrl || '',
+          role: doc.defaultShareRole || 'write',
+          joinedAt: new Date(),
+        });
+      }
+    }
+
+    await doc.save();
+    notifyUser(targetId, 'documents-changed', { docId: String(doc._id), action: 'unblocked' });
+
+    res.json({ sharedWith: doc.sharedWith, blockedUsers: doc.blockedUsers });
   } catch (err) {
     next(err);
   }
