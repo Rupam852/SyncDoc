@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { SyncDocLogo } from '@/components/SyncDocLogo';
 
 interface LandingPageProps {
   darkMode: boolean;
@@ -58,9 +59,7 @@ export function LandingPage({
       <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-sm shadow-xs">
-              SD
-            </div>
+            <SyncDocLogo className="h-9 w-9" />
             <div>
               <span className="text-base font-bold tracking-tight">SyncDoc</span>
               <span className="ml-2 hidden sm:inline-block rounded-full bg-accent px-2 py-0.5 text-[11px] font-medium text-accent-foreground">

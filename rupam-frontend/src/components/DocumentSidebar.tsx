@@ -12,6 +12,7 @@ import { cn } from '@/lib/utils';
 import { CollaboratorIdentity, DocumentSummary } from '@/types/ast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SyncDocLogo } from '@/components/SyncDocLogo';
 
 interface DocumentSidebarProps {
   documents: DocumentSummary[];
@@ -71,9 +72,7 @@ export function DocumentSidebar({
       {/* Brand Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground font-bold text-sm shadow-xs">
-            SD
-          </div>
+          <SyncDocLogo className="h-8 w-8 rounded-lg" />
           <div>
             <h1 className="text-sm font-semibold tracking-tight">SyncDoc</h1>
             <p className="text-[11px] text-muted-foreground">AST + Yjs CRDT Engine</p>

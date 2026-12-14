@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, Loader2, Moon, Sun } from 'lucide-react';
 import { CollaboratorIdentity } from '@/types/ast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { SyncDocLogo } from '@/components/SyncDocLogo';
 import { cn } from '@/lib/utils';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
@@ -187,9 +188,7 @@ export function AuthPage({
       <main className="flex flex-1 items-center justify-center px-4 py-8">
         <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm space-y-5">
           <div className="text-center space-y-2">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-base shadow-xs">
-              SD
-            </div>
+            <SyncDocLogo className="mx-auto h-11 w-11" />
             <h1 className="text-xl font-bold tracking-tight">
               {mode === 'login' ? 'Welcome back to SyncDoc' : 'Create your SyncDoc account'}
             </h1>
