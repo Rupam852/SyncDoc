@@ -125,6 +125,16 @@ export function ShareModal({
       .finally(() => setLoading(false));
   }, [open, doc?._id]);
 
+  // Keep People with Access / Blocked / Share state live-synced if a collaborator joins while modal is open
+  useEffect(() => {
+    if (!open || !doc) return;
+    setIsSharingEnabled(Boolean(doc.isSharingEnabled));
+    setDefaultRole(doc.defaultShareRole || 'write');
+    if (doc.shareCode) setShareCode(doc.shareCode);
+    setSharedWith(doc.sharedWith || []);
+    setBlockedUsers(doc.blockedUsers || []);
+  }, [open, doc?.isSharingEnabled, doc?.defaultShareRole, doc?.shareCode, doc?.sharedWith, doc?.blockedUsers]);
+
   const handleToggleSharing = async () => {
     if (!doc) return;
     const next = !isSharingEnabled;
