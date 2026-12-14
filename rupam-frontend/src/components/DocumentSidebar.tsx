@@ -1,5 +1,13 @@
 import React, { useState } from 'react';
-import { FilePlus2, FileText, LogOut, Search, Trash2 } from 'lucide-react';
+import {
+  FilePlus2,
+  FileText,
+  Globe,
+  Lock,
+  LogOut,
+  Search,
+  Trash2,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CollaboratorIdentity, DocumentSummary } from '@/types/ast';
 import { Button } from '@/components/ui/button';
@@ -11,10 +19,13 @@ interface DocumentSidebarProps {
   loading: boolean;
   identity: CollaboratorIdentity;
   onSelectDoc: (id: string) => void;
-  onCreateDoc: (title: string) => void;
+  onCreateDoc: (title: string, visibility: 'private' | 'shared') => void;
   onDeleteDoc: (id: string) => void;
+  onToggleVisibility: (id: string, nextVisibility: 'private' | 'shared') => void;
   onLogout: () => void;
 }
+
+type DocFilter = 'all' | 'mine' | 'shared';
 
 export function DocumentSidebar({
   documents,
@@ -24,20 +35,27 @@ export function DocumentSidebar({
   onSelectDoc,
   onCreateDoc,
   onDeleteDoc,
+  onToggleVisibility,
   onLogout,
 }: DocumentSidebarProps) {
   const [search, setSearch] = useState('');
   const [newTitle, setNewTitle] = useState('');
+  const [newVisibility, setNewVisibility] = useState<'private' | 'shared'>('shared');
+  const [filter, setFilter] = useState<DocFilter>('all');
   const [avatarFailed, setAvatarFailed] = useState(false);
 
-  const filtered = documents.filter((d) =>
-    d.title.toLowerCase().includes(search.toLowerCase())
-  );
+  const filtered = documents.filter((d) => {
+    const matchesSearch = d.title.toLowerCase().includes(search.toLowerCase());
+    if (!matchesSearch) return false;
+    if (filter === 'mine') return d.ownerId === identity.id || d.createdBy === identity.name;
+    if (filter === 'shared') return d.visibility !== 'private';
+    return true;
+  });
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     const title = newTitle.trim() || `Untitled Doc ${documents.length + 1}`;
-    onCreateDoc(title);
+    onCreateDoc(title, newVisibility);
     setNewTitle('');
   };
 
@@ -77,6 +95,37 @@ export function DocumentSidebar({
           </Button>
         </div>
 
+        <div className="flex items-center justify-between gap-1.5">
+          <div className="grid grid-cols-2 flex-1 rounded-lg bg-muted p-0.5 text-[11px]">
+            <button
+              type="button"
+              onClick={() => setNewVisibility('shared')}
+              className={cn(
+                'flex items-center justify-center gap-1 rounded-md py-1 font-medium transition-colors cursor-pointer',
+                newVisibility === 'shared'
+                  ? 'bg-card text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Globe className="h-3 w-3" />
+              Shared
+            </button>
+            <button
+              type="button"
+              onClick={() => setNewVisibility('private')}
+              className={cn(
+                'flex items-center justify-center gap-1 rounded-md py-1 font-medium transition-colors cursor-pointer',
+                newVisibility === 'private'
+                  ? 'bg-card text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              )}
+            >
+              <Lock className="h-3 w-3" />
+              Private
+            </button>
+          </div>
+        </div>
+
         <div className="relative">
           <Search className="pointer-events-none absolute left-2.5 top-2 h-3.5 w-3.5 text-muted-foreground" />
           <Input
@@ -87,6 +136,31 @@ export function DocumentSidebar({
           />
         </div>
       </form>
+
+      {/* Filter Tabs */}
+      <div className="grid grid-cols-3 border-b border-border px-2 py-1.5 gap-1 text-[11px]">
+        {(
+          [
+            { key: 'all', label: 'All' },
+            { key: 'mine', label: 'My Files' },
+            { key: 'shared', label: 'Shared' },
+          ] as const
+        ).map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            onClick={() => setFilter(tab.key)}
+            className={cn(
+              'rounded-md py-1 font-medium transition-colors cursor-pointer',
+              filter === tab.key
+                ? 'bg-accent text-accent-foreground'
+                : 'text-muted-foreground hover:bg-muted'
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
 
       {/* Document List */}
       <div className="flex-1 overflow-y-auto p-2 space-y-1">
@@ -101,6 +175,9 @@ export function DocumentSidebar({
         ) : (
           filtered.map((doc) => {
             const isActive = doc._id === activeDocId;
+            const isPrivate = doc.visibility === 'private';
+            const isOwner = doc.ownerId === identity.id;
+
             return (
               <div
                 key={doc._id}
@@ -115,24 +192,47 @@ export function DocumentSidebar({
                 <div className="flex min-w-0 items-center gap-2">
                   <span className="text-base shrink-0">{doc.icon || '📄'}</span>
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-medium">{doc.title}</div>
-                    <div className="text-[10px] text-muted-foreground flex items-center gap-1.5">
-                      <FileText className="h-2.5 w-2.5" />
-                      {doc.blockCount} blocks · v{doc.version}
+                    <div className="flex items-center gap-1.5">
+                      <span className="truncate text-xs font-medium">{doc.title}</span>
+                      {isPrivate ? (
+                        <Lock className="h-3 w-3 shrink-0 text-amber-500" />
+                      ) : (
+                        <Globe className="h-3 w-3 shrink-0 text-emerald-500/80" />
+                      )}
+                    </div>
+                    <div className="text-[10px] text-muted-foreground flex items-center gap-1.5 truncate">
+                      <FileText className="h-2.5 w-2.5 shrink-0" />
+                      {doc.blockCount} blocks · {isOwner ? 'You' : doc.createdBy}
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  title="Delete document"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onDeleteDoc(doc._id);
-                  }}
-                  className="opacity-0 group-hover:opacity-100 rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive transition-opacity cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
+
+                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {isOwner && (
+                    <button
+                      type="button"
+                      title={isPrivate ? 'Make Shared' : 'Make Private'}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleVisibility(doc._id, isPrivate ? 'shared' : 'private');
+                      }}
+                      className="rounded p-1 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+                    >
+                      {isPrivate ? <Globe className="h-3.5 w-3.5" /> : <Lock className="h-3.5 w-3.5" />}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    title="Delete document"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onDeleteDoc(doc._id);
+                    }}
+                    className="rounded p-1 text-muted-foreground hover:bg-destructive/10 hover:text-destructive cursor-pointer"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
               </div>
             );
           })

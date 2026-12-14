@@ -46,10 +46,17 @@ function Workspace({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
 
+  const getAuthHeaders = useCallback((): Record<string, string> => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }, []);
+
   const fetchDocuments = useCallback(async () => {
     try {
       setLoadingDocs(true);
-      const res = await fetch(`${API_BASE}/api/documents`);
+      const res = await fetch(`${API_BASE}/api/documents`, {
+        headers: getAuthHeaders(),
+      });
       if (!res.ok) throw new Error('Failed to load documents');
       const data = (await res.json()) as { documents: DocumentSummary[] };
       setDocuments(data.documents);
@@ -61,21 +68,22 @@ function Workspace({
     } finally {
       setLoadingDocs(false);
     }
-  }, []);
+  }, [getAuthHeaders]);
 
   useEffect(() => {
     void fetchDocuments();
   }, [fetchDocuments]);
 
-  const handleCreateDoc = async (docTitle: string) => {
+  const handleCreateDoc = async (docTitle: string, visibility: 'private' | 'shared') => {
     try {
       const res = await fetch(`${API_BASE}/api/documents`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           title: docTitle,
-          icon: '📝',
+          icon: visibility === 'private' ? '🔒' : '📝',
           createdBy: identity.name,
+          visibility,
         }),
       });
       if (!res.ok) return;
@@ -87,9 +95,26 @@ function Workspace({
     }
   };
 
+  const handleToggleVisibility = async (id: string, nextVisibility: 'private' | 'shared') => {
+    try {
+      const res = await fetch(`${API_BASE}/api/documents/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ visibility: nextVisibility }),
+      });
+      if (!res.ok) return;
+      await fetchDocuments();
+    } catch (err) {
+      console.error('Toggle visibility failed:', err);
+    }
+  };
+
   const handleDeleteDoc = async (id: string) => {
     try {
-      const res = await fetch(`${API_BASE}/api/documents/${id}`, { method: 'DELETE' });
+      const res = await fetch(`${API_BASE}/api/documents/${id}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders(),
+      });
       if (!res.ok) return;
       setDocuments((prev) => {
         const next = prev.filter((d) => d._id !== id);
@@ -159,6 +184,7 @@ function Workspace({
           onSelectDoc={setActiveDocId}
           onCreateDoc={handleCreateDoc}
           onDeleteDoc={handleDeleteDoc}
+          onToggleVisibility={handleToggleVisibility}
           onLogout={onLogout}
         />
       )}

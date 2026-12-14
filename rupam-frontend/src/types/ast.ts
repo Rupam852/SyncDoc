@@ -32,6 +32,8 @@ export interface DocumentSummary {
   slug: string;
   icon: string;
   version: number;
+  ownerId?: string;
+  visibility?: 'private' | 'shared';
   createdBy: string;
   tags: string[];
   blockCount: number;
