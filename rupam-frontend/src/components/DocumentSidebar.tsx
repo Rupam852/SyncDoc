@@ -5,7 +5,6 @@ import {
   FilePlus2,
   FileText,
   KeyRound,
-  Lock,
   LogOut,
   Pencil,
   Search,
@@ -264,19 +263,8 @@ export function DocumentSidebar({
                 )}
 
                 <div className={cn('flex min-w-0 flex-1 items-center gap-2.5', isActive && 'pl-1.5')}>
-                  <div
-                    className={cn(
-                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs',
-                      hasSharedUsers || !isOwner
-                        ? 'border-primary/25 bg-primary/10 text-primary'
-                        : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                    )}
-                  >
-                    {hasSharedUsers || !isOwner ? (
-                      <Users className="h-3.5 w-3.5" />
-                    ) : (
-                      <Lock className="h-3.5 w-3.5" />
-                    )}
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary text-xs">
+                    <FileText className="h-3.5 w-3.5" />
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -314,8 +302,16 @@ export function DocumentSidebar({
                       </div>
                     ) : (
                       <>
-                        <div className="truncate text-xs font-semibold leading-tight">
-                          {doc.title}
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="truncate text-xs font-semibold leading-tight">
+                            {doc.title}
+                          </span>
+                          {(hasSharedUsers || !isOwner) && (
+                            <Users
+                              aria-label="Shared document"
+                              className="h-3 w-3 shrink-0 text-primary"
+                            />
+                          )}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
                           {roleBadge ? (
