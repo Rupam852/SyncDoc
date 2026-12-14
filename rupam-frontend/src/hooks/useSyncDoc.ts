@@ -137,6 +137,8 @@ function applyMinimalTextDiff(yText: Y.Text, nextValue: string): void {
 export interface SyncCallbacks {
   onAccessUpdated?: (docId: string, role: 'read' | 'write' | 'full') => void;
   onAccessRevoked?: (docId: string, reason: string) => void;
+  onSharingPaused?: (docId: string, ownerName: string, ownerEmail: string) => void;
+  onSharingResumed?: (docId: string) => void;
   onDocumentsChanged?: () => void;
 }
 
@@ -267,6 +269,14 @@ export function useSyncDoc(
 
     socket.on('access-revoked', (payload: { docId: string; reason: string }) => {
       callbacksRef.current?.onAccessRevoked?.(payload.docId, payload.reason);
+    });
+
+    socket.on('sharing-paused', (payload: { docId: string; ownerName: string; ownerEmail: string }) => {
+      callbacksRef.current?.onSharingPaused?.(payload.docId, payload.ownerName, payload.ownerEmail);
+    });
+
+    socket.on('sharing-resumed', (payload: { docId: string }) => {
+      callbacksRef.current?.onSharingResumed?.(payload.docId);
     });
 
     socket.on('documents-changed', () => {

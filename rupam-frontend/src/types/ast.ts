@@ -39,6 +39,13 @@ export interface SharedUser {
   joinedAt: string;
 }
 
+export interface BlockedUser {
+  userId: string;
+  name: string;
+  email: string;
+  blockedAt: string;
+}
+
 export interface DocumentSummary {
   _id: string;
   title: string;
@@ -46,11 +53,14 @@ export interface DocumentSummary {
   icon: string;
   version: number;
   ownerId?: string;
+  ownerEmail?: string;
   visibility?: 'private' | 'shared';
+  isSharingEnabled?: boolean;
   myRole?: DocAccessRole;
   defaultShareRole?: ShareRole;
   shareCode?: string;
   sharedWith?: SharedUser[];
+  blockedUsers?: BlockedUser[];
   sharedCount?: number;
   createdBy: string;
   tags: string[];

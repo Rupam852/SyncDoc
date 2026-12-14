@@ -8,6 +8,8 @@ import {
   FileText,
   Heading2,
   Info,
+  Lock,
+  Mail,
   Menu,
   Moon,
   PanelRight,
@@ -147,6 +149,9 @@ function Workspace({
   const myRole = activeDoc?.myRole || 'owner';
   const isOwner = myRole === 'owner' || activeDoc?.ownerId === identity.id;
   const isReadOnly = myRole === 'read';
+  const isPausedPrivate = Boolean(
+    activeDoc && !isOwner && activeDoc.visibility !== 'shared' && !activeDoc.isSharingEnabled
+  );
 
   const {
     title,
@@ -190,6 +195,21 @@ function Workspace({
       });
       setAccessNotice(reason || 'Your access to this document was revoked.');
       setTimeout(() => setAccessNotice(null), 5000);
+    },
+    onSharingPaused: (pausedDocId, ownerName) => {
+      setDocuments((prev) =>
+        prev.map((d) => (d._id === pausedDocId ? { ...d, isSharingEnabled: false } : d))
+      );
+      if (pausedDocId === activeDocId) {
+        setAccessNotice(`Sharing was turned OFF by ${ownerName}.`);
+        setTimeout(() => setAccessNotice(null), 4500);
+      }
+    },
+    onSharingResumed: (resumedDocId) => {
+      setDocuments((prev) =>
+        prev.map((d) => (d._id === resumedDocId ? { ...d, isSharingEnabled: true } : d))
+      );
+      void fetchDocuments();
     },
     onDocumentsChanged: () => {
       void fetchDocuments();
@@ -386,6 +406,32 @@ function Workspace({
                 </p>
               </div>
             )
+          ) : isPausedPrivate && activeDoc ? (
+            <div className="mx-auto mt-16 max-w-md rounded-2xl border border-border glass-surface p-8 text-center space-y-4 animate-glass-pop">
+              <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400">
+                <Lock className="h-6 w-6" />
+              </div>
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-bold tracking-tight">Shared file is private</h2>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  The owner has temporarily turned off sharing for{' '}
+                  <strong className="text-foreground">"{activeDoc.title}"</strong>. Please contact
+                  the file owner to request access.
+                </p>
+              </div>
+              <div className="rounded-xl border border-border/80 bg-background/40 p-3.5 text-xs space-y-1">
+                <div className="font-semibold text-foreground">{activeDoc.createdBy}</div>
+                {activeDoc.ownerEmail && (
+                  <a
+                    href={`mailto:${activeDoc.ownerEmail}`}
+                    className="inline-flex items-center gap-1.5 text-primary hover:underline font-medium"
+                  >
+                    <Mail className="h-3.5 w-3.5" />
+                    {activeDoc.ownerEmail}
+                  </a>
+                )}
+              </div>
+            </div>
           ) : !synced && blocks.length === 0 ? (
             <EditorCanvasSkeleton />
           ) : (
@@ -468,9 +514,9 @@ function Workspace({
         </main>
       </div>
 
-      {/* Right AST & Sync Inspector */}
+      {/* Right AST & Sync Inspector (hidden when file is paused/private) */}
       <ASTInspectorDrawer
-        open={inspectorOpen}
+        open={inspectorOpen && !isPausedPrivate}
         docId={activeDocId}
         blocks={blocks}
         presence={presence}

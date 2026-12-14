@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  Ban,
   Check,
   Copy,
   Eye,
+  Lock,
   Pencil,
   RefreshCw,
   Share2,
   Shield,
   Trash2,
+  Unlock,
   Users,
   X,
 } from 'lucide-react';
-import { DocumentSummary, ShareRole, SharedUser } from '@/types/ast';
+import { BlockedUser, DocumentSummary, ShareRole, SharedUser } from '@/types/ast';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
@@ -60,9 +63,11 @@ export function ShareModal({
   onUpdated,
 }: ShareModalProps) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const [isSharingEnabled, setIsSharingEnabled] = useState(false);
   const [shareCode, setShareCode] = useState('');
   const [defaultRole, setDefaultRole] = useState<ShareRole>('write');
   const [sharedWith, setSharedWith] = useState<SharedUser[]>([]);
+  const [blockedUsers, setBlockedUsers] = useState<BlockedUser[]>([]);
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState(false);
   const [regenerating, setRegenerating] = useState(false);
@@ -78,11 +83,13 @@ export function ShareModal({
     }
   }, [open]);
 
-  // Ensure share code exists when modal opens
+  // Sync state & ensure share code exists when modal opens
   useEffect(() => {
     if (!open || !doc) return;
+    setIsSharingEnabled(Boolean(doc.isSharingEnabled));
     setDefaultRole(doc.defaultShareRole || 'write');
     setSharedWith(doc.sharedWith || []);
+    setBlockedUsers(doc.blockedUsers || []);
 
     if (doc.shareCode) {
       setShareCode(doc.shareCode);
@@ -96,15 +103,43 @@ export function ShareModal({
       body: JSON.stringify({ defaultShareRole: doc.defaultShareRole || 'write' }),
     })
       .then((r) => r.json())
-      .then((data: { shareCode?: string; defaultShareRole?: ShareRole; sharedWith?: SharedUser[] }) => {
-        if (data.shareCode) setShareCode(data.shareCode);
-        if (data.defaultShareRole) setDefaultRole(data.defaultShareRole);
-        if (data.sharedWith) setSharedWith(data.sharedWith);
-        onUpdated();
-      })
+      .then(
+        (data: {
+          isSharingEnabled?: boolean;
+          shareCode?: string;
+          defaultShareRole?: ShareRole;
+          sharedWith?: SharedUser[];
+          blockedUsers?: BlockedUser[];
+        }) => {
+          if (typeof data.isSharingEnabled === 'boolean') {
+            setIsSharingEnabled(data.isSharingEnabled);
+          }
+          if (data.shareCode) setShareCode(data.shareCode);
+          if (data.defaultShareRole) setDefaultRole(data.defaultShareRole);
+          if (data.sharedWith) setSharedWith(data.sharedWith);
+          if (data.blockedUsers) setBlockedUsers(data.blockedUsers);
+          onUpdated();
+        }
+      )
       .catch(() => {})
       .finally(() => setLoading(false));
   }, [open, doc?._id]);
+
+  const handleToggleSharing = async () => {
+    if (!doc) return;
+    const next = !isSharingEnabled;
+    setIsSharingEnabled(next);
+    const res = await fetch(`${API_BASE}/api/documents/${doc._id}/share`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', ...authHeaders },
+      body: JSON.stringify({ isSharingEnabled: next }),
+    });
+    if (res.ok) {
+      const data = (await res.json()) as { shareCode?: string };
+      if (data.shareCode) setShareCode(data.shareCode);
+    }
+    onUpdated();
+  };
 
   const handleCopyCode = async () => {
     if (!shareCode) return;
@@ -174,6 +209,34 @@ export function ShareModal({
     onUpdated();
   };
 
+  const handleBlockUser = async (targetUserId: string) => {
+    if (!doc) return;
+    const res = await fetch(
+      `${API_BASE}/api/documents/${doc._id}/share/users/${targetUserId}/block`,
+      { method: 'POST', headers: authHeaders }
+    );
+    if (!res.ok) return;
+    const data = (await res.json()) as {
+      sharedWith: SharedUser[];
+      blockedUsers: BlockedUser[];
+    };
+    setSharedWith(data.sharedWith);
+    setBlockedUsers(data.blockedUsers);
+    onUpdated();
+  };
+
+  const handleUnblockUser = async (targetUserId: string) => {
+    if (!doc) return;
+    const res = await fetch(
+      `${API_BASE}/api/documents/${doc._id}/share/blocked/${targetUserId}`,
+      { method: 'DELETE', headers: authHeaders }
+    );
+    if (!res.ok) return;
+    const data = (await res.json()) as { blockedUsers: BlockedUser[] };
+    setBlockedUsers(data.blockedUsers);
+    onUpdated();
+  };
+
   return (
     <dialog
       ref={dialogRef}
@@ -186,7 +249,7 @@ export function ShareModal({
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(94vw,34rem)] rounded-2xl border border-border glass-surface p-0 text-foreground shadow-2xl focus:outline-none"
+      className="m-auto w-[min(94vw,35rem)] rounded-2xl border border-border glass-surface p-0 text-foreground shadow-2xl focus:outline-none"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border/70 px-6 py-4">
@@ -199,7 +262,7 @@ export function ShareModal({
               Share "{doc?.title || 'Document'}"
             </h1>
             <p className="text-[11px] text-muted-foreground">
-              Manage share code &amp; live collaborator permissions
+              Toggle sharing, manage code &amp; control user permissions
             </p>
           </div>
         </div>
@@ -217,7 +280,54 @@ export function ShareModal({
         </Button>
       </div>
 
-      <div className="max-h-[70vh] overflow-y-auto p-6 space-y-5">
+      <div className="max-h-[72vh] overflow-y-auto p-6 space-y-5">
+        {/* Share ON / OFF Toggle */}
+        <section className="flex items-center justify-between gap-4 rounded-2xl border border-border/80 bg-background/40 p-4">
+          <div className="flex items-center gap-3">
+            <div
+              className={cn(
+                'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border',
+                isSharingEnabled
+                  ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                  : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+              )}
+            >
+              {isSharingEnabled ? <Unlock className="h-4 w-4" /> : <Lock className="h-4 w-4" />}
+            </div>
+            <div>
+              <div className="text-sm font-semibold">
+                {isSharingEnabled ? 'Sharing is ON' : 'Sharing is OFF (Private)'}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                {isSharingEnabled
+                  ? 'Shared users can open & collaborate on this file.'
+                  : 'Shared users see "Private" and cannot view content until you turn it ON.'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            role="switch"
+            aria-checked={isSharingEnabled}
+            aria-label="Toggle document sharing"
+            onClick={handleToggleSharing}
+            className={cn(
+              'relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+              isSharingEnabled
+                ? 'border-emerald-500 bg-emerald-500'
+                : 'border-border bg-muted'
+            )}
+          >
+            <span
+              className={cn(
+                'inline-block h-5 w-5 transform rounded-full bg-white shadow-xs transition-transform',
+                isSharingEnabled ? 'translate-x-6' : 'translate-x-1'
+              )}
+            />
+          </button>
+        </section>
+
         {/* Share Code Box */}
         <section className="rounded-2xl border border-border/80 bg-background/40 p-4 space-y-3">
           <div className="flex items-center justify-between">
@@ -263,7 +373,7 @@ export function ShareModal({
           </div>
 
           <p className="text-[11px] text-muted-foreground">
-            Regenerating the code immediately revokes access for all current shared users.
+            Regenerating the code immediately removes all current shared users.
           </p>
         </section>
 
@@ -347,7 +457,7 @@ export function ShareModal({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center gap-1 shrink-0">
                     <select
                       aria-label={`Role for ${u.name}`}
                       value={u.role}
@@ -362,9 +472,17 @@ export function ShareModal({
                       type="button"
                       title="Remove user access"
                       onClick={() => handleRemoveUser(u.userId)}
-                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
+                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      title="Block user permanently"
+                      onClick={() => handleBlockUser(u.userId)}
+                      className="rounded-lg p-1.5 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
+                    >
+                      <Ban className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
@@ -372,6 +490,37 @@ export function ShareModal({
             </div>
           )}
         </section>
+
+        {/* Blocked Users */}
+        {blockedUsers.length > 0 && (
+          <section className="space-y-2">
+            <div className="text-xs font-semibold uppercase tracking-wider text-destructive">
+              Blocked Users ({blockedUsers.length})
+            </div>
+            <div className="space-y-1.5">
+              {blockedUsers.map((b) => (
+                <div
+                  key={b.userId}
+                  className="flex items-center justify-between rounded-xl border border-destructive/30 bg-destructive/5 px-3 py-2 text-xs"
+                >
+                  <div className="min-w-0">
+                    <div className="truncate font-semibold">{b.name}</div>
+                    <div className="truncate text-[10px] text-muted-foreground">{b.email}</div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => handleUnblockUser(b.userId)}
+                    className="h-7 px-2.5 text-[11px]"
+                  >
+                    Unblock
+                  </Button>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
 
       <div className="flex justify-end border-t border-border/70 px-6 py-3.5">
