@@ -242,7 +242,11 @@ export function ShareModal({
       { method: 'DELETE', headers: authHeaders }
     );
     if (!res.ok) return;
-    const data = (await res.json()) as { blockedUsers: BlockedUser[] };
+    const data = (await res.json()) as {
+      sharedWith?: SharedUser[];
+      blockedUsers: BlockedUser[];
+    };
+    if (data.sharedWith) setSharedWith(data.sharedWith);
     setBlockedUsers(data.blockedUsers);
     onUpdated();
   };
