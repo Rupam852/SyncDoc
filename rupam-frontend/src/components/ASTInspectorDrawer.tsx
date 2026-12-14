@@ -96,7 +96,12 @@ export function ASTInspectorDrawer({
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+      <div
+        className={cn(
+          'flex-1 overflow-y-auto p-3.5 space-y-3.5 transition-opacity duration-300 ease-out',
+          loading ? 'opacity-45' : 'opacity-100'
+        )}
+      >
         {/* Export & Security Card */}
         <section className="rounded-2xl border border-border/80 bg-background/40 p-3.5 space-y-3">
           <div className="flex items-center justify-between">
@@ -278,14 +283,7 @@ export function ASTInspectorDrawer({
             </div>
           </div>
 
-          {loading ? (
-            <div className="space-y-2 rounded-xl border border-border/60 bg-background/40 p-3.5 animate-pulse">
-              <div className="h-3.5 w-3/4 rounded bg-muted/70" />
-              <div className="h-3.5 w-1/2 rounded bg-muted/60" />
-              <div className="h-3.5 w-5/6 rounded bg-muted/70" />
-              <div className="h-3.5 w-2/3 rounded bg-muted/60" />
-            </div>
-          ) : viewTab === 'json' ? (
+          {viewTab === 'json' ? (
             <pre className="max-h-80 overflow-auto rounded-xl border border-slate-800/80 bg-slate-950/95 p-3 font-mono text-[11px] leading-relaxed text-slate-200">
               {jsonString}
             </pre>
