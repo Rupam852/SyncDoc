@@ -36,6 +36,8 @@ export interface ISyncDocument extends MongooseDocument {
   blocks: IASTNode[];
   yjsState?: Buffer;
   version: number;
+  ownerId?: mongoose.Types.ObjectId;
+  visibility: 'private' | 'shared';
   createdBy: string;
   tags: string[];
   createdAt: Date;
@@ -130,6 +132,16 @@ const SyncDocumentSchema = new Schema<ISyncDocument>(
       type: Number,
       default: 1,
       min: 1,
+    },
+    ownerId: {
+      type: Schema.Types.ObjectId,
+      ref: 'User',
+      index: true,
+    },
+    visibility: {
+      type: String,
+      enum: ['private', 'shared'],
+      default: 'shared',
     },
     createdBy: {
       type: String,
