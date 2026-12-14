@@ -92,7 +92,7 @@ export function LandingPage({
       <main className="flex-1">
         <section className="mx-auto max-w-6xl px-4 pt-16 pb-14 sm:px-6 lg:pt-24">
           <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <div className="space-y-6">
+            <div className="space-y-6 animate-fade-up">
               <Badge variant="default" className="px-3 py-1 text-xs">
                 <Sparkles className="h-3.5 w-3.5" />
                 Real-Time Collaborative Document Engine
@@ -147,7 +147,10 @@ export function LandingPage({
             </div>
 
             {/* Interactive-looking Preview Card */}
-            <div className="rounded-2xl border border-border glass-surface p-5 space-y-4">
+            <div
+              className="rounded-2xl border border-border glass-surface p-5 space-y-4 animate-fade-up"
+              style={{ animationDelay: '100ms' }}
+            >
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">⚡</span>
@@ -217,10 +220,11 @@ export function LandingPage({
             </div>
 
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES.map((f) => (
+              {FEATURES.map((f, idx) => (
                 <div
                   key={f.title}
-                  className="rounded-2xl border border-border glass-surface p-5 space-y-3 transition-all hover:border-primary/40 hover:-translate-y-0.5"
+                  className="rounded-2xl border border-border glass-surface p-5 space-y-3 transition-all hover:border-primary/40 hover:-translate-y-0.5 animate-fade-up"
+                  style={{ animationDelay: `${140 + idx * 60}ms` }}
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent">
                     {f.icon}

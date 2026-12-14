@@ -424,7 +424,7 @@ export function App() {
   const [darkMode, setDarkMode] = useState(false);
   const [view, setView] = useState<ViewMode>('landing');
   const [identity, setIdentity] = useState<CollaboratorIdentity | null>(null);
-  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [checkingAuth, setCheckingAuth] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
   const [signingInUser, setSigningInUser] = useState<CollaboratorIdentity | null>(null);
   const [signingOutUser, setSigningOutUser] = useState<CollaboratorIdentity | null>(null);
 
