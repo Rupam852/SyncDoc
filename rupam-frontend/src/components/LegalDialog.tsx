@@ -42,7 +42,7 @@ export function LegalDialog({
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(94vw,38rem)] rounded-2xl border border-border glass-surface p-0 text-foreground shadow-2xl focus:outline-none"
+      className="m-auto w-[min(94vw,38rem)] rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl focus:outline-none"
     >
       <div className="flex items-center justify-between border-b border-border/70 px-6 py-4">
         <div className="flex items-center gap-2.5">
