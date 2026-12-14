@@ -426,6 +426,7 @@ export function App() {
   const [identity, setIdentity] = useState<CollaboratorIdentity | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
   const [signingInUser, setSigningInUser] = useState<CollaboratorIdentity | null>(null);
+  const [signingOutUser, setSigningOutUser] = useState<CollaboratorIdentity | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -467,9 +468,19 @@ export function App() {
   };
 
   const handleLogout = () => {
+    const current = identity;
     localStorage.removeItem(TOKEN_KEY);
-    setIdentity(null);
-    setView('landing');
+    if (!current) {
+      setIdentity(null);
+      setView('landing');
+      return;
+    }
+    setSigningOutUser(current);
+    setTimeout(() => {
+      setSigningOutUser(null);
+      setIdentity(null);
+      setView('landing');
+    }, 850);
   };
 
   if (checkingAuth) {
@@ -477,7 +488,11 @@ export function App() {
   }
 
   if (signingInUser) {
-    return <SignInOverlay user={signingInUser} />;
+    return <SignInOverlay user={signingInUser} mode="signin" />;
+  }
+
+  if (signingOutUser) {
+    return <SignInOverlay user={signingOutUser} mode="signout" />;
   }
 
   if (view === 'workspace' && identity) {
