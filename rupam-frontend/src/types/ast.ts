@@ -44,6 +44,7 @@ export interface UserPresence {
   userId: string;
   userName: string;
   color: string;
+  avatarUrl?: string;
   activeBlockId: string | null;
   cursorOffset: number;
   selectionEnd: number;
@@ -65,4 +66,5 @@ export interface CollaboratorIdentity {
   name: string;
   email?: string;
   color: string;
+  avatarUrl?: string;
 }

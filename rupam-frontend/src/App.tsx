@@ -197,21 +197,32 @@ function Workspace({
           {/* Collaborator Avatars + Toolbar */}
           <div className="flex items-center gap-2">
             <div className="hidden sm:flex items-center -space-x-1.5 mr-2">
-              {presence.slice(0, 5).map((u) => (
-                <div
-                  key={u.socketId}
-                  title={`${u.userName}${u.activeBlockId ? ' (editing)' : ''}`}
-                  className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-white shadow-xs"
-                  style={{ backgroundColor: u.color }}
-                >
-                  {u.userName
-                    .split(' ')
-                    .map((n) => n[0])
-                    .join('')
-                    .slice(0, 2)
-                    .toUpperCase()}
-                </div>
-              ))}
+              {presence.slice(0, 5).map((u) =>
+                u.avatarUrl ? (
+                  <img
+                    key={u.socketId}
+                    src={u.avatarUrl}
+                    alt={u.userName}
+                    referrerPolicy="no-referrer"
+                    title={`${u.userName}${u.activeBlockId ? ' (editing)' : ''}`}
+                    className="h-7 w-7 rounded-full border-2 border-card object-cover shadow-xs"
+                  />
+                ) : (
+                  <div
+                    key={u.socketId}
+                    title={`${u.userName}${u.activeBlockId ? ' (editing)' : ''}`}
+                    className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-card text-[11px] font-semibold text-white shadow-xs"
+                    style={{ backgroundColor: u.color }}
+                  >
+                    {u.userName
+                      .split(' ')
+                      .map((n) => n[0])
+                      .join('')
+                      .slice(0, 2)
+                      .toUpperCase()}
+                  </div>
+                )
+              )}
             </div>
 
             <Button

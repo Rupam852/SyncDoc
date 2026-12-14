@@ -28,6 +28,7 @@ export function DocumentSidebar({
 }: DocumentSidebarProps) {
   const [search, setSearch] = useState('');
   const [newTitle, setNewTitle] = useState('');
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const filtered = documents.filter((d) =>
     d.title.toLowerCase().includes(search.toLowerCase())
@@ -142,12 +143,22 @@ export function DocumentSidebar({
       <div className="border-t border-border bg-muted/30 p-3">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
-              style={{ backgroundColor: identity.color }}
-            >
-              {initials}
-            </div>
+            {identity.avatarUrl && !avatarFailed ? (
+              <img
+                src={identity.avatarUrl}
+                alt={identity.name}
+                referrerPolicy="no-referrer"
+                onError={() => setAvatarFailed(true)}
+                className="h-8 w-8 shrink-0 rounded-full object-cover ring-2 ring-primary/30 shadow-xs"
+              />
+            ) : (
+              <div
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
+                style={{ backgroundColor: identity.color }}
+              >
+                {initials}
+              </div>
+            )}
             <div className="min-w-0">
               <div className="truncate text-xs font-semibold text-foreground">{identity.name}</div>
               <div className="truncate text-[10px] text-muted-foreground">
