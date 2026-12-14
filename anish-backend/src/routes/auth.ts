@@ -102,6 +102,66 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction) =>
   }
 });
 
+// POST /api/auth/reset-password (verify current password and set new password)
+router.post('/reset-password', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { email, currentPassword, newPassword } = req.body || {};
+    if (!email || !currentPassword || !newPassword) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'Email, current password, and new password are required',
+      });
+      return;
+    }
+
+    if (String(newPassword).length < 6) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'New password must be at least 6 characters',
+      });
+      return;
+    }
+
+    const normalizedEmail = String(email).toLowerCase().trim();
+    const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
+
+    if (!user) {
+      res.status(404).json({ error: 'Not Found', message: 'No account found with this email address' });
+      return;
+    }
+
+    if (!user.passwordHash) {
+      res.status(400).json({
+        error: 'GoogleAccount',
+        message: 'This account uses Google Sign-In. Please continue with Google.',
+      });
+      return;
+    }
+
+    if (!verifyPassword(String(currentPassword), user.passwordHash)) {
+      res.status(401).json({ error: 'Unauthorized', message: 'Current password is incorrect' });
+      return;
+    }
+
+    if (String(currentPassword) === String(newPassword)) {
+      res.status(400).json({
+        error: 'Validation Error',
+        message: 'New password must be different from your current password',
+      });
+      return;
+    }
+
+    user.passwordHash = hashPassword(String(newPassword));
+    await user.save();
+
+    res.json({
+      message: 'Password updated successfully. You can now sign in with your new password.',
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // GET /api/auth/me
 router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
   try {
