@@ -44,30 +44,41 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<void> {
   const { subject, html, text } = buildOtpEmailHtml(params);
   const gasUrl = process.env.GAS_MAILER_URL?.trim();
 
-  // Option 1: Google Apps Script Web App Webhook (bypasses SMTP port blocks on cloud hosts)
-  if (gasUrl) {
-    const res = await fetch(gasUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        to: params.to,
-        subject,
-        html,
-        text,
-      }),
-    });
-    if (!res.ok) {
-      const errBody = await res.text().catch(() => '');
-      throw new Error(`Google Apps Script mailer failed (${res.status}): ${errBody}`);
-    }
-    return;
-  }
-
-  // Option 2: Gmail SMTP via Nodemailer + App Password
   const smtpUser = process.env.SMTP_USER?.trim();
   const smtpPass = process.env.SMTP_PASS?.replace(/\s+/g, '').trim();
   const smtpFrom = process.env.SMTP_FROM?.trim() || `SyncDoc Support <${smtpUser}>`;
 
+  // Option 1: Google Apps Script Web App Webhook (bypasses SMTP port blocks on cloud hosts)
+  if (gasUrl) {
+    try {
+      const res = await fetch(gasUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          to: params.to,
+          subject,
+          html,
+          text,
+        }),
+      });
+      if (res.ok) {
+        const bodyText = await res.text().catch(() => '');
+        try {
+          const parsed = JSON.parse(bodyText) as { ok?: boolean; error?: string };
+          if (parsed.ok !== false) return;
+          throw new Error(parsed.error || 'Google Apps Script returned ok=false');
+        } catch {
+          return;
+        }
+      }
+      throw new Error(`Google Apps Script mailer failed (${res.status})`);
+    } catch (gasErr) {
+      if (!smtpUser || !smtpPass) throw gasErr;
+      console.warn('[Mailer] GAS_MAILER_URL failed, falling back to Gmail SMTP:', gasErr);
+    }
+  }
+
+  // Option 2: Gmail SMTP via Nodemailer + App Password
   if (!smtpUser || !smtpPass) {
     throw new Error('Email service is not configured (set GAS_MAILER_URL or SMTP_USER/SMTP_PASS).');
   }
