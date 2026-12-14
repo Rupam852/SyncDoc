@@ -263,11 +263,14 @@ export function DocumentSidebar({
                 )}
               >
                 {/* Material 3 Active Left Pill */}
-                {isActive && (
-                  <span className="absolute left-1 top-1/2 -translate-y-1/2 h-6 w-1 rounded-full bg-primary" />
-                )}
+                <span
+                  className={cn(
+                    'absolute left-1.5 top-1/2 -translate-y-1/2 w-1 rounded-full bg-primary transition-all duration-200',
+                    isActive ? 'h-6 opacity-100 scale-y-100' : 'h-3 opacity-0 scale-y-50'
+                  )}
+                />
 
-                <div className={cn('flex min-w-0 flex-1 items-center gap-2.5', isActive && 'pl-1.5')}>
+                <div className="flex min-w-0 flex-1 items-center gap-2.5 pl-2">
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary text-xs">
                     <FileText className="h-3.5 w-3.5" />
                   </div>

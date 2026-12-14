@@ -435,7 +435,7 @@ function Workspace({
           ) : !synced && blocks.length === 0 ? (
             <EditorCanvasSkeleton />
           ) : (
-            <div className="mx-auto max-w-3xl space-y-6 pb-24">
+            <div key={activeDocId} className="mx-auto max-w-3xl space-y-6 pb-24 animate-fade-up">
               {/* Document Title */}
               <div className="flex items-center gap-3.5 border-b border-border pb-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-xs">
