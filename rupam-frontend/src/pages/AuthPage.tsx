@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AlertCircle, ArrowLeft, Loader2, Moon, Sun } from 'lucide-react';
 import { CollaboratorIdentity } from '@/types/ast';
 import { Button } from '@/components/ui/button';
@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const ENV_GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
 
 const COLOR_SWATCHES = [
   '#4f46e5',
@@ -15,6 +16,26 @@ const COLOR_SWATCHES = [
   '#ec4899',
   '#8b5cf6',
 ];
+
+declare global {
+  interface Window {
+    google?: {
+      accounts: {
+        id: {
+          initialize: (cfg: {
+            client_id: string;
+            callback: (res: { credential?: string }) => void;
+          }) => void;
+          renderButton: (
+            el: HTMLElement,
+            options: Record<string, unknown>
+          ) => void;
+          prompt: () => void;
+        };
+      };
+    };
+  }
+}
 
 interface AuthPageProps {
   initialMode: 'login' | 'signup';
@@ -37,7 +58,77 @@ export function AuthPage({
   const [password, setPassword] = useState('');
   const [color, setColor] = useState(COLOR_SWATCHES[0]);
   const [loading, setLoading] = useState(false);
+  const [googleLoading, setGoogleLoading] = useState(false);
+  const [googleClientId, setGoogleClientId] = useState(ENV_GOOGLE_CLIENT_ID);
   const [error, setError] = useState<string | null>(null);
+  const googleBtnRef = useRef<HTMLDivElement | null>(null);
+
+  // Fetch Google OAuth config from backend if not set in Vite env
+  useEffect(() => {
+    if (ENV_GOOGLE_CLIENT_ID) return;
+    fetch(`${API_BASE}/api/auth/google/config`)
+      .then((r) => r.json())
+      .then((data: { enabled?: boolean; clientId?: string }) => {
+        if (data.enabled && data.clientId) {
+          setGoogleClientId(data.clientId);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Initialize Google Identity Services button when clientId is available
+  useEffect(() => {
+    if (!googleClientId || !window.google?.accounts?.id || !googleBtnRef.current) return;
+
+    window.google.accounts.id.initialize({
+      client_id: googleClientId,
+      callback: async (response: { credential?: string }) => {
+        if (!response.credential) return;
+        setError(null);
+        setGoogleLoading(true);
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/google`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ credential: response.credential }),
+          });
+          const data = (await res.json()) as {
+            token?: string;
+            user?: CollaboratorIdentity;
+            message?: string;
+          };
+          if (!res.ok || !data.token || !data.user) {
+            setError(data.message || 'Google authentication failed.');
+            return;
+          }
+          onAuthSuccess(data.user, data.token);
+        } catch {
+          setError('Unable to reach SyncDoc server for Google sign-in.');
+        } finally {
+          setGoogleLoading(false);
+        }
+      },
+    });
+
+    googleBtnRef.current.innerHTML = '';
+    window.google.accounts.id.renderButton(googleBtnRef.current, {
+      theme: darkMode ? 'filled_black' : 'outline',
+      size: 'large',
+      width: '360',
+      text: mode === 'signup' ? 'signup_with' : 'signin_with',
+      shape: 'rectangular',
+    });
+  }, [googleClientId, darkMode, mode, onAuthSuccess]);
+
+  const handleFallbackGoogleClick = () => {
+    if (!googleClientId) {
+      setError(
+        'Google Sign-In is ready in code, but GOOGLE_CLIENT_ID is not set yet in anish-backend/.env. Add your Google OAuth Client ID to enable live Google login.'
+      );
+      return;
+    }
+    window.google?.accounts?.id?.prompt();
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,7 +185,7 @@ export function AuthPage({
 
       {/* Auth Card */}
       <main className="flex flex-1 items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm space-y-6">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm space-y-5">
           <div className="text-center space-y-2">
             <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-primary-foreground font-bold text-base shadow-xs">
               SD
@@ -152,6 +243,55 @@ export function AuthPage({
               <span>{error}</span>
             </div>
           )}
+
+          {/* Google Sign-In / Sign-Up */}
+          <div className="space-y-2">
+            {googleClientId ? (
+              <div className="flex justify-center">
+                <div ref={googleBtnRef} className="w-full flex justify-center" />
+              </div>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="w-full h-10 bg-card hover:bg-muted font-medium"
+                disabled={googleLoading}
+                onClick={handleFallbackGoogleClick}
+              >
+                {googleLoading ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <path
+                      fill="#4285F4"
+                      d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
+                    />
+                    <path
+                      fill="#34A853"
+                      d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
+                    />
+                    <path
+                      fill="#FBBC05"
+                      d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
+                    />
+                    <path
+                      fill="#EA4335"
+                      d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
+                    />
+                  </svg>
+                )}
+                {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+              </Button>
+            )}
+
+            <div className="relative flex items-center py-1">
+              <div className="flex-grow border-t border-border" />
+              <span className="mx-3 shrink text-[11px] uppercase tracking-wider text-muted-foreground">
+                or with email
+              </span>
+              <div className="flex-grow border-t border-border" />
+            </div>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
             {mode === 'signup' && (
