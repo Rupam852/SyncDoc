@@ -74,7 +74,7 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction) =>
     const normalizedEmail = String(email).toLowerCase().trim();
     const user = await User.findOne({ email: normalizedEmail }).select('+passwordHash');
 
-    if (!user || !verifyPassword(String(password), user.passwordHash)) {
+    if (!user || !user.passwordHash || !verifyPassword(String(password), user.passwordHash)) {
       res.status(401).json({ error: 'Unauthorized', message: 'Invalid email or password' });
       return;
     }
@@ -119,6 +119,101 @@ router.get('/me', async (req: Request, res: Response, next: NextFunction) => {
     }
 
     res.json({
+      user: {
+        id: String(user._id),
+        name: user.name,
+        email: user.email,
+        color: user.color,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/auth/google/config
+router.get('/google/config', (_req: Request, res: Response) => {
+  const clientId = process.env.GOOGLE_CLIENT_ID || '';
+  res.json({
+    enabled: Boolean(clientId),
+    clientId,
+  });
+});
+
+// POST /api/auth/google
+router.post('/google', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const { credential } = req.body || {};
+    if (!credential || typeof credential !== 'string') {
+      res.status(400).json({ error: 'Validation Error', message: 'Google credential token is required' });
+      return;
+    }
+
+    const expectedClientId = process.env.GOOGLE_CLIENT_ID;
+    if (!expectedClientId) {
+      res.status(503).json({
+        error: 'Not Configured',
+        message: 'GOOGLE_CLIENT_ID is not configured on the backend server',
+      });
+      return;
+    }
+
+    // Verify Google ID token with Google's tokeninfo endpoint
+    const verifyRes = await fetch(
+      `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(credential)}`
+    );
+    if (!verifyRes.ok) {
+      res.status(401).json({ error: 'Unauthorized', message: 'Invalid Google ID token' });
+      return;
+    }
+
+    const tokenInfo = (await verifyRes.json()) as {
+      sub?: string;
+      email?: string;
+      email_verified?: string;
+      name?: string;
+      picture?: string;
+      aud?: string;
+    };
+
+    if (tokenInfo.aud !== expectedClientId) {
+      res.status(401).json({ error: 'Unauthorized', message: 'Google token audience mismatch' });
+      return;
+    }
+
+    if (!tokenInfo.email || tokenInfo.email_verified !== 'true') {
+      res.status(401).json({ error: 'Unauthorized', message: 'Google account email is not verified' });
+      return;
+    }
+
+    const normalizedEmail = tokenInfo.email.toLowerCase().trim();
+    let user = await User.findOne({ email: normalizedEmail });
+
+    if (!user) {
+      const pickedColor = AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)];
+      user = await User.create({
+        name: sanitizeBlockContent(tokenInfo.name || normalizedEmail.split('@')[0]).slice(0, 60),
+        email: normalizedEmail,
+        authProvider: 'google',
+        googleId: tokenInfo.sub,
+        avatarUrl: tokenInfo.picture,
+        color: pickedColor,
+      });
+    } else if (!user.googleId && tokenInfo.sub) {
+      user.googleId = tokenInfo.sub;
+      if (tokenInfo.picture) user.avatarUrl = tokenInfo.picture;
+      await user.save();
+    }
+
+    const token = signToken({
+      id: String(user._id),
+      email: user.email,
+      name: user.name,
+      color: user.color,
+    });
+
+    res.json({
+      token,
       user: {
         id: String(user._id),
         name: user.name,
