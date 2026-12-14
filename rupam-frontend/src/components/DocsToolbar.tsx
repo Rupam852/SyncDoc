@@ -24,8 +24,17 @@ import { cn } from '@/lib/utils';
 
 export type InlineFormatType = 'bold' | 'italic' | 'strikeThrough' | 'code' | 'link';
 
+export interface ActiveFormats {
+  bold: boolean;
+  italic: boolean;
+  strikeThrough: boolean;
+  code: boolean;
+  link: boolean;
+}
+
 interface DocsToolbarProps {
   activeBlock: ASTNode | null;
+  activeFormats: ActiveFormats;
   readOnly: boolean;
   canUndo: boolean;
   canRedo: boolean;
@@ -57,6 +66,7 @@ function getStyleKey(block: ASTNode | null): string {
 
 export function DocsToolbar({
   activeBlock,
+  activeFormats,
   readOnly,
   canUndo,
   canRedo,
@@ -98,13 +108,20 @@ export function DocsToolbar({
   }, [linkOpen]);
 
   const handleStyleSelect = (val: string) => {
-    if (val === 'heading-1') return onChangeBlockStyle('heading', { level: 1 });
-    if (val === 'heading-2') return onChangeBlockStyle('heading', { level: 2 });
-    if (val === 'heading-3') return onChangeBlockStyle('heading', { level: 3 });
-    if (val === 'list-bullet') return onChangeBlockStyle('list', { listType: 'bullet' });
-    if (val === 'list-ordered') return onChangeBlockStyle('list', { listType: 'ordered' });
-    if (val === 'list-check') return onChangeBlockStyle('list', { listType: 'check', checked: false });
-    return onChangeBlockStyle(val as ASTNodeType);
+    const apply = (type: ASTNodeType, props?: Partial<ASTNodeProps>) => {
+      if (activeBlock) {
+        onChangeBlockStyle(type, props);
+      } else {
+        onInsertBlock(type, props);
+      }
+    };
+    if (val === 'heading-1') return apply('heading', { level: 1 });
+    if (val === 'heading-2') return apply('heading', { level: 2 });
+    if (val === 'heading-3') return apply('heading', { level: 3 });
+    if (val === 'list-bullet') return apply('list', { listType: 'bullet' });
+    if (val === 'list-ordered') return apply('list', { listType: 'ordered' });
+    if (val === 'list-check') return apply('list', { listType: 'check', checked: false });
+    return apply(val as ASTNodeType);
   };
 
   return (
@@ -145,7 +162,7 @@ export function DocsToolbar({
           <div className="pr-1.5 border-r border-border/60">
             <select
               aria-label="Text style"
-              disabled={readOnly || !activeBlock}
+              disabled={readOnly}
               value={styleKey}
               onChange={(e) => handleStyleSelect(e.target.value)}
               className="h-7 rounded-md border border-border/70 bg-background/70 px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
@@ -168,52 +185,56 @@ export function DocsToolbar({
           <div className="flex items-center gap-0.5 pr-1.5 border-r border-border/60">
             <Button
               type="button"
-              variant="ghost"
+              variant={activeFormats.bold ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('bold')}
               title="Bold (Ctrl+B)"
               aria-label="Bold"
+              aria-pressed={activeFormats.bold}
               className="h-7 w-7 rounded-md"
             >
               <Bold className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant={activeFormats.italic ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('italic')}
               title="Italic (Ctrl+I)"
               aria-label="Italic"
+              aria-pressed={activeFormats.italic}
               className="h-7 w-7 rounded-md"
             >
               <Italic className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant={activeFormats.strikeThrough ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('strikeThrough')}
               title="Strikethrough"
               aria-label="Strikethrough"
+              aria-pressed={activeFormats.strikeThrough}
               className="h-7 w-7 rounded-md"
             >
               <Strikethrough className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              variant={activeFormats.code ? 'secondary' : 'ghost'}
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('code')}
               title="Inline code"
               aria-label="Inline code"
+              aria-pressed={activeFormats.code}
               className="h-7 w-7 rounded-md"
             >
               <Code className="h-3.5 w-3.5" />
@@ -221,7 +242,7 @@ export function DocsToolbar({
             <div ref={linkPopoverRef} className="relative">
               <Button
                 type="button"
-                variant={linkOpen ? 'secondary' : 'ghost'}
+                variant={linkOpen || activeFormats.link ? 'secondary' : 'ghost'}
                 size="icon"
                 disabled={readOnly || !activeBlock}
                 onMouseDown={(e) => e.preventDefault()}
@@ -233,6 +254,7 @@ export function DocsToolbar({
                 }}
                 title="Insert link"
                 aria-label="Insert link"
+                aria-pressed={activeFormats.link}
                 className="h-7 w-7 rounded-md"
               >
                 <Link2 className="h-3.5 w-3.5" />

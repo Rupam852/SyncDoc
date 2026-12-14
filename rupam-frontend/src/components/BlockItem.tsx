@@ -25,6 +25,7 @@ interface BlockItemProps {
   node: ASTNode;
   depth?: number;
   index: number;
+  orderedNumber?: number;
   totalSiblings: number;
   mySocketId: string | null;
   readOnly?: boolean;
@@ -79,6 +80,7 @@ export const BlockItem = React.memo(function BlockItem({
   node,
   depth = 0,
   index,
+  orderedNumber,
   totalSiblings,
   mySocketId,
   readOnly = false,
@@ -391,7 +393,9 @@ export const BlockItem = React.memo(function BlockItem({
                 {node.props?.checked && <CheckSquare className="h-3 w-3" />}
               </button>
             ) : listType === 'ordered' ? (
-              <span className="text-sm font-semibold text-muted-foreground">{index + 1}.</span>
+              <span className="text-sm font-semibold text-muted-foreground">
+                {orderedNumber ?? index + 1}.
+              </span>
             ) : (
               <span className="mt-2 block h-1.5 w-1.5 rounded-full bg-primary/80" />
             )}

@@ -23,7 +23,7 @@ import {
 import { ASTNode, ASTNodeProps, ASTNodeType, CollaboratorIdentity, DocumentSummary } from '@/types/ast';
 import { useSyncDoc } from '@/hooks/useSyncDoc';
 import { DocumentSidebar } from '@/components/DocumentSidebar';
-import { DocsToolbar, InlineFormatType } from '@/components/DocsToolbar';
+import { ActiveFormats, DocsToolbar, InlineFormatType } from '@/components/DocsToolbar';
 import { BlockItem } from '@/components/BlockItem';
 import { richElementToMarkdown } from '@/lib/richFormat';
 import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
@@ -69,6 +69,13 @@ function Workspace({
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const activeEditorRef = useRef<HTMLElement | null>(null);
   const savedLinkRangeRef = useRef<Range | null>(null);
+  const [activeFormats, setActiveFormats] = useState<ActiveFormats>({
+    bold: false,
+    italic: false,
+    strikeThrough: false,
+    code: false,
+    link: false,
+  });
   const [pageMode, setPageMode] = useState<'pages' | 'pageless'>('pages');
   const [switchingDoc, setSwitchingDoc] = useState(false);
   const switchTimerRef = useRef<number | null>(null);
@@ -291,6 +298,46 @@ function Workspace({
     }
   };
 
+  const syncActiveFormats = useCallback(() => {
+    const el = activeEditorRef.current;
+    const sel = window.getSelection();
+    if (!el || !sel || sel.rangeCount === 0 || !el.contains(sel.anchorNode)) {
+      setActiveFormats({ bold: false, italic: false, strikeThrough: false, code: false, link: false });
+      return;
+    }
+
+    let inCode = false;
+    let inLink = false;
+    let node: Node | null = sel.anchorNode;
+    while (node && node !== el) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const tag = (node as HTMLElement).tagName.toUpperCase();
+        if (tag === 'CODE') inCode = true;
+        if (tag === 'A') inLink = true;
+      }
+      node = node.parentNode;
+    }
+
+    setActiveFormats({
+      bold: document.queryCommandState('bold'),
+      italic: document.queryCommandState('italic'),
+      strikeThrough: document.queryCommandState('strikeThrough'),
+      code: inCode,
+      link: inLink,
+    });
+  }, []);
+
+  useEffect(() => {
+    const onSel = () => syncActiveFormats();
+    document.addEventListener('selectionchange', onSel);
+    return () => document.removeEventListener('selectionchange', onSel);
+  }, [syncActiveFormats]);
+
+  useEffect(() => {
+    setActiveBlockId(null);
+    activeEditorRef.current = null;
+    setActiveFormats({ bold: false, italic: false, strikeThrough: false, code: false, link: false });
+  }, [activeDocId]);
   const handleFocusBlock = useCallback(
     (blockId: string, editorEl?: HTMLElement | null) => {
       setActiveBlockId(blockId);
@@ -299,8 +346,9 @@ function Workspace({
       }
       acquireLock(blockId);
       updateCursor(blockId, 0, 0);
+      requestAnimationFrame(syncActiveFormats);
     },
-    [acquireLock, updateCursor]
+    [acquireLock, updateCursor, syncActiveFormats]
   );
 
   const handleBlurBlock = useCallback(
@@ -324,7 +372,7 @@ function Workspace({
   }, []);
 
   const activeBlock = useMemo(
-    () => findBlockById(blocks, activeBlockId) || blocks[0] || null,
+    () => findBlockById(blocks, activeBlockId),
     [blocks, activeBlockId, findBlockById]
   );
 
@@ -376,6 +424,7 @@ function Workspace({
       if (format === 'bold' || format === 'italic' || format === 'strikeThrough') {
         document.execCommand(format, false);
         updateBlockContent(activeBlock.id, richElementToMarkdown(el));
+        syncActiveFormats();
         return;
       }
 
@@ -690,6 +739,7 @@ function Workspace({
         {activeDocId && !isPausedPrivate && (
           <DocsToolbar
             activeBlock={activeBlock}
+            activeFormats={activeFormats}
             readOnly={isReadOnly}
             canUndo={canUndo}
             canRedo={canRedo}
@@ -796,29 +846,37 @@ function Workspace({
 
               {/* AST Block List */}
               <div className="space-y-1.5">
-                {blocks.map((block, idx) => (
-                  <BlockItem
-                    key={block.id}
-                    node={block}
-                    index={idx}
-                    totalSiblings={blocks.length}
-                    mySocketId={mySocketId}
-                    readOnly={isReadOnly}
-                    locks={locks}
-                    presence={presence}
-                    recentDeltaIds={recentDeltaIds}
-                    onUpdateContent={updateBlockContent}
-                    onUpdateProps={updateBlockProps}
-                    onChangeType={changeBlockType}
-                    onInsertAfter={insertBlockAfter}
-                    onAddChild={(parentId) => addChildBlock(parentId, 'list')}
-                    onDelete={deleteBlock}
-                    onMove={moveBlock}
-                    onFocusBlock={handleFocusBlock}
-                    onBlurBlock={handleBlurBlock}
-                    onCursorChange={updateCursor}
-                  />
-                ))}
+                {(() => {
+                  let orderedCounter = 0;
+                  return blocks.map((block, idx) => {
+                    const isOrdered = block.type === 'list' && block.props?.listType === 'ordered';
+                    orderedCounter = isOrdered ? orderedCounter + 1 : 0;
+                    return (
+                      <BlockItem
+                        key={block.id}
+                        node={block}
+                        index={idx}
+                        orderedNumber={isOrdered ? orderedCounter : undefined}
+                        totalSiblings={blocks.length}
+                        mySocketId={mySocketId}
+                        readOnly={isReadOnly}
+                        locks={locks}
+                        presence={presence}
+                        recentDeltaIds={recentDeltaIds}
+                        onUpdateContent={updateBlockContent}
+                        onUpdateProps={updateBlockProps}
+                        onChangeType={changeBlockType}
+                        onInsertAfter={insertBlockAfter}
+                        onAddChild={(parentId) => addChildBlock(parentId, 'list')}
+                        onDelete={deleteBlock}
+                        onMove={moveBlock}
+                        onFocusBlock={handleFocusBlock}
+                        onBlurBlock={handleBlurBlock}
+                        onCursorChange={updateCursor}
+                      />
+                    );
+                  });
+                })()}
               </div>
 
               {/* Clickable empty writing area (Google Docs click-anywhere-to-type) */}

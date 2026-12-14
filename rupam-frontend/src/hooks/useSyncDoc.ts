@@ -215,6 +215,7 @@ export function useSyncDoc(
     const yMeta = ydoc.getMap<unknown>('meta');
     const undoManager = new Y.UndoManager([yBlocks, yMeta], {
       captureTimeout: 400,
+      trackedOrigins: new Set(['local']),
     });
     const syncUndoFlags = () => {
       setCanUndo(undoManager.undoStack.length > 0);
@@ -450,6 +451,7 @@ export function useSyncDoc(
     const yMeta = ydoc.getMap<unknown>('meta');
     const undoManager = new Y.UndoManager([yBlocks, yMeta], {
       captureTimeout: 400,
+      trackedOrigins: new Set(['local']),
     });
     const syncUndoFlags = () => {
       setCanUndo(undoManager.undoStack.length > 0);
