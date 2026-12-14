@@ -54,9 +54,9 @@ export function LandingPage({
   onNavigateAuth,
 }: LandingPageProps) {
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen text-foreground flex flex-col">
       {/* Navbar */}
-      <header className="sticky top-0 z-30 border-b border-border bg-card/85 backdrop-blur-md">
+      <header className="sticky top-0 z-30 border-b border-border glass-surface">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
             <SyncDocLogo className="h-9 w-9" />
@@ -147,7 +147,7 @@ export function LandingPage({
             </div>
 
             {/* Interactive-looking Preview Card */}
-            <div className="rounded-2xl border border-border bg-card p-5 shadow-sm space-y-4">
+            <div className="rounded-2xl border border-border glass-surface p-5 space-y-4">
               <div className="flex items-center justify-between border-b border-border pb-3">
                 <div className="flex items-center gap-2">
                   <span className="text-lg">⚡</span>
@@ -220,7 +220,7 @@ export function LandingPage({
               {FEATURES.map((f) => (
                 <div
                   key={f.title}
-                  className="rounded-2xl border border-border bg-card p-5 space-y-3 transition-colors hover:border-primary/40"
+                  className="rounded-2xl border border-border glass-surface p-5 space-y-3 transition-all hover:border-primary/40 hover:-translate-y-0.5"
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent">
                     {f.icon}

@@ -68,7 +68,7 @@ export function DocumentSidebar({
     .toUpperCase();
 
   return (
-    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-border bg-card">
+    <aside className="flex h-full w-72 shrink-0 flex-col border-r border-border glass-surface">
       {/* Brand Header */}
       <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
         <div className="flex items-center gap-2.5">

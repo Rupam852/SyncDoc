@@ -167,7 +167,7 @@ export function AuthPage({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground flex flex-col">
+    <div className="min-h-screen text-foreground flex flex-col">
       {/* Top Bar */}
       <header className="flex h-16 items-center justify-between px-4 sm:px-8">
         <Button variant="ghost" size="sm" onClick={onBackHome}>
@@ -186,7 +186,7 @@ export function AuthPage({
 
       {/* Auth Card */}
       <main className="flex flex-1 items-center justify-center px-4 py-8">
-        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-6 sm:p-8 shadow-sm space-y-5">
+        <div className="w-full max-w-md rounded-2xl border border-border glass-surface p-6 sm:p-8 space-y-5">
           <div className="text-center space-y-2">
             <SyncDocLogo className="mx-auto h-11 w-11" />
             <h1 className="text-xl font-bold tracking-tight">

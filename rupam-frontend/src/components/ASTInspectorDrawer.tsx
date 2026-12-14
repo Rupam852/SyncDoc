@@ -31,7 +31,7 @@ export function ASTInspectorDrawer({
   const totalNodes = countTotalNodes(blocks);
 
   return (
-    <aside className="flex h-full w-80 lg:w-96 shrink-0 flex-col border-l border-border bg-card">
+    <aside className="flex h-full w-80 lg:w-96 shrink-0 flex-col border-l border-border glass-surface">
       <div className="flex items-center justify-between border-b border-border px-4 py-3">
         <div className="flex items-center gap-2">
           <Code2 className="h-4 w-4 text-primary" />

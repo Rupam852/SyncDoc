@@ -226,12 +226,12 @@ export const BlockItem = React.memo(function BlockItem({
         'group relative rounded-xl border transition-all duration-150 p-3',
         depth > 0 && 'ml-6 border-l-2 border-l-primary/30',
         isLockedByOther
-          ? 'border-amber-500/60 bg-amber-500/5'
+          ? 'border-amber-500/60 bg-amber-500/10 backdrop-blur-md'
           : isLockedByMe
-          ? 'border-primary/50 bg-card shadow-xs'
+          ? 'border-primary/50 glass-surface'
           : hasRecentDelta
-          ? 'border-emerald-500/60 bg-emerald-500/5'
-          : 'border-transparent hover:border-border bg-card/60 hover:bg-card'
+          ? 'border-emerald-500/60 bg-emerald-500/10 backdrop-blur-md'
+          : 'border-transparent hover:border-border bg-card/50 hover:glass-surface'
       )}
     >
       {/* Top status bar: Presence, Lock, and Network Delta badges */}

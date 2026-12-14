@@ -173,7 +173,7 @@ function Workspace({
   };
 
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background text-foreground">
+    <div className="flex h-screen w-screen overflow-hidden text-foreground">
       {/* Left Document Browser */}
       {sidebarOpen && (
         <DocumentSidebar
@@ -192,7 +192,7 @@ function Workspace({
       {/* Center Workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Top Bar */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-card/80 px-4 backdrop-blur-xs">
+        <header className="flex h-14 shrink-0 items-center justify-between border-b border-border glass-surface px-4">
           <div className="flex items-center gap-3">
             <Button
               variant="ghost"
