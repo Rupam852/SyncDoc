@@ -20,7 +20,7 @@ export function SyncDocLogo({
     <img
       src={LOGO_SRC[variant]}
       alt="SyncDoc Logo"
-      className={cn('h-9 w-9 shrink-0 rounded-xl shadow-xs', className)}
+      className={cn('h-9 w-9 shrink-0 object-contain', className)}
     />
   );
 }
