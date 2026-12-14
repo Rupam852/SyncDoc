@@ -618,6 +618,13 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
         return;
       }
 
+      // A single editor can only hold one active block lock at a time
+      for (const [otherBlockId, lock] of room.locks.entries()) {
+        if (lock.socketId === socket.id && otherBlockId !== blockId) {
+          room.locks.delete(otherBlockId);
+        }
+      }
+
       const now = Date.now();
       room.locks.set(blockId, {
         blockId,
