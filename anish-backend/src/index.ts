@@ -9,6 +9,7 @@ import { Server as SocketIOServer } from 'socket.io';
 import { connectDB, disconnectDB } from '../../subhankari-database/src/config/db';
 import { seedIfEmpty } from '../../subhankari-database/src/db/seed';
 import documentsRouter from './routes/documents';
+import authRouter from './routes/auth';
 import { setupYjsSocketServer } from './services/yjsSync';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler';
 
@@ -43,6 +44,7 @@ app.get('/api/health', (_req, res) => {
   });
 });
 
+app.use('/api/auth', authRouter);
 app.use('/api/documents', documentsRouter);
 app.use(notFoundHandler);
 app.use(errorHandler);
