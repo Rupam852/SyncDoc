@@ -20,6 +20,7 @@ import { cn } from '@/lib/utils';
 interface ASTInspectorDrawerProps {
   open: boolean;
   docId: string | null;
+  loading?: boolean;
   blocks: ASTNode[];
   presence: UserPresence[];
   locks: BlockLock[];
@@ -46,6 +47,7 @@ function getMaxDepth(nodes: ASTNode[], depth = 1): number {
 export function ASTInspectorDrawer({
   open,
   docId,
+  loading = false,
   blocks,
   presence,
   locks,
@@ -276,7 +278,14 @@ export function ASTInspectorDrawer({
             </div>
           </div>
 
-          {viewTab === 'json' ? (
+          {loading ? (
+            <div className="space-y-2 rounded-xl border border-border/60 bg-background/40 p-3.5 animate-pulse">
+              <div className="h-3.5 w-3/4 rounded bg-muted/70" />
+              <div className="h-3.5 w-1/2 rounded bg-muted/60" />
+              <div className="h-3.5 w-5/6 rounded bg-muted/70" />
+              <div className="h-3.5 w-2/3 rounded bg-muted/60" />
+            </div>
+          ) : viewTab === 'json' ? (
             <pre className="max-h-80 overflow-auto rounded-xl border border-slate-800/80 bg-slate-950/95 p-3 font-mono text-[11px] leading-relaxed text-slate-200">
               {jsonString}
             </pre>
