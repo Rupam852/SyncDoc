@@ -10,6 +10,7 @@ import {
   Lock,
   Mail,
   Moon,
+  RefreshCw,
   ShieldCheck,
   Sun,
   User as UserIcon,
@@ -68,6 +69,11 @@ export function AuthPage({
   onAuthSuccess,
 }: AuthPageProps) {
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>(initialMode);
+  const [forgotMethod, setForgotMethod] = useState<'otp' | 'current'>('otp');
+  const [otpSent, setOtpSent] = useState(false);
+  const [otp, setOtp] = useState('');
+  const [resendCooldown, setResendCooldown] = useState(0);
+
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -84,6 +90,12 @@ export function AuthPage({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
 
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setTimeout(() => setResendCooldown((c) => c - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
+
   // Fetch Google OAuth config from backend if not set in Vite env
   useEffect(() => {
     if (ENV_GOOGLE_CLIENT_ID) return;
@@ -99,7 +111,7 @@ export function AuthPage({
 
   // Initialize Google Identity Services button when clientId is available
   useEffect(() => {
-    if (mode === 'forgot' || !googleClientId || !window.google?.accounts?.id || !googleBtnRef.current) {
+    if (mode === 'forgot' || otpSent || !googleClientId || !window.google?.accounts?.id || !googleBtnRef.current) {
       return;
     }
 
@@ -142,7 +154,7 @@ export function AuthPage({
       width: '360',
       text: mode === 'signup' ? 'signup_with' : 'signin_with',
     });
-  }, [googleClientId, darkMode, mode, onAuthSuccess]);
+  }, [googleClientId, darkMode, mode, otpSent, onAuthSuccess]);
 
   const handleFallbackGoogleClick = () => {
     if (!googleClientId) {
@@ -156,8 +168,39 @@ export function AuthPage({
 
   const switchMode = (nextMode: 'login' | 'signup' | 'forgot') => {
     setMode(nextMode);
+    setOtpSent(false);
+    setOtp('');
+    setResendCooldown(0);
     setError(null);
     if (nextMode !== 'login') setSuccessMsg(null);
+  };
+
+  const handleResendOtp = async () => {
+    if (resendCooldown > 0 || loading) return;
+    setError(null);
+    setSuccessMsg(null);
+    setLoading(true);
+    try {
+      const endpoint =
+        mode === 'signup' ? '/api/auth/register/send-otp' : '/api/auth/forgot-password/send-otp';
+      const body = mode === 'signup' ? { name, email, password } : { email };
+      const res = await fetch(`${API_BASE}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const data = (await res.json()) as { message?: string };
+      if (!res.ok) {
+        setError(data.message || 'Failed to resend verification code.');
+        return;
+      }
+      setSuccessMsg(data.message || 'A new 6-digit verification code was sent to your email.');
+      setResendCooldown(30);
+    } catch {
+      setError('Unable to reach SyncDoc server.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -165,7 +208,132 @@ export function AuthPage({
     setError(null);
     setSuccessMsg(null);
 
+    // Sign Up (Step 1: Send OTP, Step 2: Verify OTP & Create Account)
+    if (mode === 'signup') {
+      if (!otpSent) {
+        if (password.length < 6) {
+          setError('Password must be at least 6 characters.');
+          return;
+        }
+        setLoading(true);
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/register/send-otp`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, password }),
+          });
+          const data = (await res.json()) as { message?: string };
+          if (!res.ok) {
+            setError(data.message || 'Unable to send verification code.');
+            return;
+          }
+          setOtpSent(true);
+          setResendCooldown(30);
+          setSuccessMsg(data.message || `6-digit verification code sent to ${email}`);
+        } catch {
+          setError('Unable to reach SyncDoc server. Make sure the backend is running.');
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
+      if (otp.trim().length !== 6) {
+        setError('Please enter the 6-digit verification code sent to your email.');
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/register/verify`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password, color, otp: otp.trim() }),
+        });
+        const data = (await res.json()) as {
+          token?: string;
+          user?: CollaboratorIdentity;
+          message?: string;
+        };
+        if (!res.ok || !data.token || !data.user) {
+          setError(data.message || 'OTP verification failed.');
+          return;
+        }
+        onAuthSuccess(data.user, data.token);
+      } catch {
+        setError('Unable to reach SyncDoc server.');
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    // Forgot / Reset Password
     if (mode === 'forgot') {
+      if (forgotMethod === 'otp') {
+        if (!otpSent) {
+          setLoading(true);
+          try {
+            const res = await fetch(`${API_BASE}/api/auth/forgot-password/send-otp`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ email }),
+            });
+            const data = (await res.json()) as { message?: string };
+            if (!res.ok) {
+              setError(data.message || 'Unable to send reset code.');
+              return;
+            }
+            setOtpSent(true);
+            setResendCooldown(30);
+            setSuccessMsg(data.message || `Password reset code sent to ${email}`);
+          } catch {
+            setError('Unable to reach SyncDoc server.');
+          } finally {
+            setLoading(false);
+          }
+          return;
+        }
+
+        if (otp.trim().length !== 6) {
+          setError('Please enter the 6-digit verification code.');
+          return;
+        }
+        if (newPassword.length < 6) {
+          setError('New password must be at least 6 characters.');
+          return;
+        }
+        if (newPassword !== confirmPassword) {
+          setError('New password and confirm password do not match.');
+          return;
+        }
+        setLoading(true);
+        try {
+          const res = await fetch(`${API_BASE}/api/auth/forgot-password/verify`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, otp: otp.trim(), newPassword }),
+          });
+          const data = (await res.json()) as { message?: string };
+          if (!res.ok) {
+            setError(data.message || 'Unable to reset password.');
+            return;
+          }
+          setOtpSent(false);
+          setOtp('');
+          setPassword('');
+          setNewPassword('');
+          setConfirmPassword('');
+          setSuccessMsg(data.message || 'Password reset! Sign in with your new password.');
+          setMode('login');
+        } catch {
+          setError('Unable to reach SyncDoc server.');
+        } finally {
+          setLoading(false);
+        }
+        return;
+      }
+
+      // Current password method
       if (newPassword.length < 6) {
         setError('New password must be at least 6 characters.');
         return;
@@ -196,23 +364,20 @@ export function AuthPage({
         setSuccessMsg(data.message || 'Password updated! Sign in with your new password.');
         setMode('login');
       } catch {
-        setError('Unable to reach SyncDoc server. Make sure the backend is running.');
+        setError('Unable to reach SyncDoc server.');
       } finally {
         setLoading(false);
       }
       return;
     }
 
+    // Standard Login
     setLoading(true);
     try {
-      const endpoint = mode === 'signup' ? '/api/auth/register' : '/api/auth/login';
-      const body =
-        mode === 'signup' ? { name, email, password, color } : { email, password };
-
-      const res = await fetch(`${API_BASE}${endpoint}`, {
+      const res = await fetch(`${API_BASE}/api/auth/login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ email, password }),
       });
 
       const data = (await res.json()) as {
@@ -270,19 +435,27 @@ export function AuthPage({
               {mode === 'login'
                 ? 'Welcome back to SyncDoc'
                 : mode === 'signup'
-                ? 'Create your SyncDoc account'
+                ? otpSent
+                  ? 'Verify your email'
+                  : 'Create your SyncDoc account'
                 : 'Reset your password'}
             </h1>
             <p className="text-xs text-muted-foreground">
               {mode === 'login'
                 ? 'Sign in to access your collaborative AST documents.'
                 : mode === 'signup'
-                ? 'Join your team and collaborate in real time with Yjs CRDTs.'
-                : 'Verify your current password to set a new password securely.'}
+                ? otpSent
+                  ? `Enter the 6-digit code sent to ${email}`
+                  : 'Verify your email via OTP to prevent fake accounts.'
+                : forgotMethod === 'otp'
+                ? otpSent
+                  ? `Enter the 6-digit reset code sent to ${email}`
+                  : 'Receive a 6-digit OTP on your registered email.'
+                : 'Verify your current password to set a new password.'}
             </p>
           </div>
 
-          {/* Mode Switcher (Sign In / Sign Up) */}
+          {/* Mode Switcher */}
           {mode !== 'forgot' ? (
             <div className="grid grid-cols-2 rounded-2xl border border-border/70 bg-muted/70 p-1">
               <button
@@ -311,18 +484,54 @@ export function AuthPage({
               </button>
             </div>
           ) : (
-            <div className="flex items-center justify-between rounded-2xl border border-primary/25 bg-primary/10 px-3.5 py-2 text-xs">
-              <span className="flex items-center gap-1.5 font-semibold text-primary">
-                <ShieldCheck className="h-4 w-4" />
-                Password Recovery
-              </span>
-              <button
-                type="button"
-                onClick={() => switchMode('login')}
-                className="font-medium text-muted-foreground hover:text-foreground cursor-pointer"
-              >
-                Back to Sign In
-              </button>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between rounded-2xl border border-primary/25 bg-primary/10 px-3.5 py-2 text-xs">
+                <span className="flex items-center gap-1.5 font-semibold text-primary">
+                  <ShieldCheck className="h-4 w-4" />
+                  Password Recovery
+                </span>
+                <button
+                  type="button"
+                  onClick={() => switchMode('login')}
+                  className="font-medium text-muted-foreground hover:text-foreground cursor-pointer"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+              <div className="grid grid-cols-2 rounded-xl border border-border/70 bg-muted/60 p-1 text-[11px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMethod('otp');
+                    setOtpSent(false);
+                    setError(null);
+                  }}
+                  className={cn(
+                    'rounded-lg py-1.5 font-semibold transition-all cursor-pointer',
+                    forgotMethod === 'otp'
+                      ? 'bg-card text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Via Email OTP
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotMethod('current');
+                    setOtpSent(false);
+                    setError(null);
+                  }}
+                  className={cn(
+                    'rounded-lg py-1.5 font-semibold transition-all cursor-pointer',
+                    forgotMethod === 'current'
+                      ? 'bg-card text-foreground shadow-xs'
+                      : 'text-muted-foreground hover:text-foreground'
+                  )}
+                >
+                  Via Current Password
+                </button>
+              </div>
             </div>
           )}
 
@@ -346,8 +555,8 @@ export function AuthPage({
             </div>
           )}
 
-          {/* Google Sign-In / Sign-Up (hidden in Forgot Password mode) */}
-          {mode !== 'forgot' && (
+          {/* Google Sign-In / Sign-Up (hidden in Forgot Password or OTP verification step) */}
+          {mode !== 'forgot' && !otpSent && (
             <div className="space-y-2.5">
               {googleClientId ? (
                 <div className="flex justify-center">
@@ -401,7 +610,8 @@ export function AuthPage({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
-            {mode === 'signup' && (
+            {/* Step 1 fields for Sign Up (locked when OTP sent) */}
+            {mode === 'signup' && !otpSent && (
               <div className="space-y-1.5">
                 <label htmlFor="auth-name" className="text-xs font-medium text-foreground">
                   Full Name
@@ -422,66 +632,122 @@ export function AuthPage({
               </div>
             )}
 
-            <div className="space-y-1.5">
-              <label htmlFor="auth-email" className="text-xs font-medium text-foreground">
-                Email Address
-              </label>
-              <div className="relative">
-                <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="auth-email"
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@example.com"
-                  autoComplete="email"
-                  className="pl-9 rounded-xl"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <label htmlFor="auth-password" className="text-xs font-medium text-foreground">
-                  {mode === 'forgot' ? 'Current Password' : 'Password'}
+            {!otpSent && (
+              <div className="space-y-1.5">
+                <label htmlFor="auth-email" className="text-xs font-medium text-foreground">
+                  Email Address
                 </label>
-                {mode === 'login' && (
+                <div className="relative">
+                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="auth-email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    autoComplete="email"
+                    className="pl-9 rounded-xl"
+                  />
+                </div>
+              </div>
+            )}
+
+            {(mode === 'login' ||
+              (mode === 'signup' && !otpSent) ||
+              (mode === 'forgot' && forgotMethod === 'current')) && (
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="auth-password" className="text-xs font-medium text-foreground">
+                    {mode === 'forgot' ? 'Current Password' : 'Password'}
+                  </label>
+                  {mode === 'login' && (
+                    <button
+                      type="button"
+                      onClick={() => switchMode('forgot')}
+                      className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
+                    >
+                      Forgot password?
+                    </button>
+                  )}
+                </div>
+                <div className="relative">
+                  <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    minLength={6}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={
+                      mode === 'forgot' ? 'Enter your current password' : 'Minimum 6 characters'
+                    }
+                    autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                    className="pl-9 pr-10 rounded-xl"
+                  />
                   <button
                     type="button"
-                    onClick={() => switchMode('forgot')}
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* OTP Verification Input (used in Sign Up Step 2 & Forgot Password Step 2) */}
+            {otpSent && (mode === 'signup' || (mode === 'forgot' && forgotMethod === 'otp')) && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label htmlFor="auth-otp" className="text-xs font-medium text-foreground">
+                    6-Digit Verification Code
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOtpSent(false);
+                      setOtp('');
+                      setError(null);
+                      setSuccessMsg(null);
+                    }}
                     className="text-[11px] font-medium text-primary hover:underline cursor-pointer"
                   >
-                    Forgot password?
+                    Change email
                   </button>
-                )}
-              </div>
-              <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                </div>
                 <Input
-                  id="auth-password"
-                  type={showPassword ? 'text' : 'password'}
+                  id="auth-otp"
+                  type="text"
+                  inputMode="numeric"
+                  autoFocus
                   required
-                  minLength={6}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder={mode === 'forgot' ? 'Enter your current password' : 'Minimum 6 characters'}
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                  className="pl-9 pr-10 rounded-xl"
+                  maxLength={6}
+                  value={otp}
+                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="000000"
+                  className="h-12 rounded-xl text-center font-mono text-xl font-bold tracking-[0.5em]"
                 />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring cursor-pointer"
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span>Expires in 10 minutes</span>
+                  <button
+                    type="button"
+                    disabled={resendCooldown > 0 || loading}
+                    onClick={handleResendOtp}
+                    className="inline-flex items-center gap-1 font-medium text-primary hover:underline disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw className="h-3 w-3" />
+                    {resendCooldown > 0 ? `Resend in ${resendCooldown}s` : 'Resend OTP'}
+                  </button>
+                </div>
               </div>
-            </div>
+            )}
 
-            {mode === 'forgot' && (
+            {/* New Password Fields (for Forgot Password OTP Step 2 or Current Password mode) */}
+            {mode === 'forgot' && (forgotMethod === 'current' || otpSent) && (
               <>
                 <div className="space-y-1.5">
                   <label htmlFor="auth-new-password" className="text-xs font-medium text-foreground">
@@ -512,7 +778,10 @@ export function AuthPage({
                 </div>
 
                 <div className="space-y-1.5">
-                  <label htmlFor="auth-confirm-password" className="text-xs font-medium text-foreground">
+                  <label
+                    htmlFor="auth-confirm-password"
+                    className="text-xs font-medium text-foreground"
+                  >
                     Confirm New Password
                   </label>
                   <div className="relative">
@@ -547,7 +816,7 @@ export function AuthPage({
               </>
             )}
 
-            {mode === 'signup' && (
+            {mode === 'signup' && !otpSent && (
               <div className="space-y-1.5">
                 <span className="text-xs font-medium text-foreground">
                   Collaborator Presence Color
@@ -572,12 +841,22 @@ export function AuthPage({
               </div>
             )}
 
-            <Button type="submit" className="w-full h-10 rounded-xl font-semibold shadow-sm" disabled={loading}>
+            <Button
+              type="submit"
+              className="w-full h-10 rounded-xl font-semibold shadow-sm"
+              disabled={loading}
+            >
               {loading && <Loader2 className="h-4 w-4 animate-spin" />}
               {mode === 'login'
                 ? 'Sign In to SyncDoc'
                 : mode === 'signup'
-                ? 'Create Account'
+                ? otpSent
+                  ? 'Verify & Create Account'
+                  : 'Send Verification OTP'
+                : forgotMethod === 'otp'
+                ? otpSent
+                  ? 'Verify OTP & Reset Password'
+                  : 'Send Reset OTP'
                 : 'Update Password'}
             </Button>
           </form>
