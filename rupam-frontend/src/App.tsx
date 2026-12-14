@@ -5,7 +5,6 @@ import {
   FileText,
   Heading2,
   Info,
-  Loader2,
   Menu,
   Moon,
   PanelRight,
@@ -20,6 +19,9 @@ import { useSyncDoc } from '@/hooks/useSyncDoc';
 import { DocumentSidebar } from '@/components/DocumentSidebar';
 import { BlockItem } from '@/components/BlockItem';
 import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
+import { SignOutDialog } from '@/components/SignOutDialog';
+import { SignInOverlay } from '@/components/SignInOverlay';
+import { EditorCanvasSkeleton, WorkspaceSkeleton } from '@/components/WorkspaceSkeleton';
 import { LandingPage } from '@/pages/LandingPage';
 import { AuthPage } from '@/pages/AuthPage';
 import { Button } from '@/components/ui/button';
@@ -46,6 +48,7 @@ function Workspace({
   const [loadingDocs, setLoadingDocs] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
 
   const getAuthHeaders = useCallback((): Record<string, string> => {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -214,7 +217,7 @@ function Workspace({
           onDeleteDoc={handleDeleteDoc}
           onRenameDoc={handleRenameDoc}
           onToggleVisibility={handleToggleVisibility}
-          onLogout={onLogout}
+          onLogout={() => setSignOutConfirmOpen(true)}
         />
       )}
 
@@ -304,13 +307,19 @@ function Workspace({
         {/* Main Scrollable Document Canvas */}
         <main className="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
           {!activeDocId ? (
-            <div className="mx-auto mt-20 max-w-md text-center space-y-3">
-              <div className="text-4xl">📄</div>
-              <h2 className="text-lg font-semibold">No Document Selected</h2>
-              <p className="text-sm text-muted-foreground">
-                Select a document from the sidebar or create a new one to start collaborating.
-              </p>
-            </div>
+            loadingDocs ? (
+              <EditorCanvasSkeleton />
+            ) : (
+              <div className="mx-auto mt-20 max-w-md text-center space-y-3">
+                <div className="text-4xl">📄</div>
+                <h2 className="text-lg font-semibold">No Document Selected</h2>
+                <p className="text-sm text-muted-foreground">
+                  Select a document from the sidebar or create a new one to start collaborating.
+                </p>
+              </div>
+            )
+          ) : !synced && blocks.length === 0 ? (
+            <EditorCanvasSkeleton />
           ) : (
             <div className="mx-auto max-w-3xl space-y-6 pb-24">
               {/* Document Title */}
@@ -396,6 +405,17 @@ function Workspace({
         locks={locks}
         onClose={() => setInspectorOpen(false)}
       />
+
+      {/* Centered Sign-Out Confirmation Dialog */}
+      <SignOutDialog
+        open={signOutConfirmOpen}
+        userName={identity.name}
+        onCancel={() => setSignOutConfirmOpen(false)}
+        onConfirm={() => {
+          setSignOutConfirmOpen(false);
+          onLogout();
+        }}
+      />
     </div>
   );
 }
@@ -405,6 +425,7 @@ export function App() {
   const [view, setView] = useState<ViewMode>('landing');
   const [identity, setIdentity] = useState<CollaboratorIdentity | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
+  const [signingInUser, setSigningInUser] = useState<CollaboratorIdentity | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -437,8 +458,12 @@ export function App() {
 
   const handleAuthSuccess = (user: CollaboratorIdentity, token: string) => {
     localStorage.setItem(TOKEN_KEY, token);
-    setIdentity(user);
-    setView('workspace');
+    setSigningInUser(user);
+    setTimeout(() => {
+      setIdentity(user);
+      setSigningInUser(null);
+      setView('workspace');
+    }, 850);
   };
 
   const handleLogout = () => {
@@ -448,14 +473,11 @@ export function App() {
   };
 
   if (checkingAuth) {
-    return (
-      <div className="flex h-screen w-screen items-center justify-center bg-background text-foreground">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin text-primary" />
-          Loading SyncDoc...
-        </div>
-      </div>
-    );
+    return <WorkspaceSkeleton />;
+  }
+
+  if (signingInUser) {
+    return <SignInOverlay user={signingInUser} />;
   }
 
   if (view === 'workspace' && identity) {
