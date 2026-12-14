@@ -13,6 +13,7 @@ export interface ASTNodeProps {
   listType?: 'bullet' | 'ordered' | 'check';
   checked?: boolean;
   tone?: 'info' | 'warning' | 'success';
+  align?: 'left' | 'center' | 'right';
   [key: string]: unknown;
 }
 

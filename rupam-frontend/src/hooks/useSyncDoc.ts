@@ -160,6 +160,9 @@ export function useSyncDoc(
   const [recentDeltaIds, setRecentDeltaIds] = useState<Record<string, number>>({});
 
   const ydocRef = useRef<Y.Doc | null>(null);
+  const undoManagerRef = useRef<Y.UndoManager | null>(null);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   const socketRef = useRef<Socket | null>(null);
   const callbacksRef = useRef<SyncCallbacks | undefined>(callbacks);
   callbacksRef.current = callbacks;
@@ -209,6 +212,20 @@ export function useSyncDoc(
 
     // Observe deep changes for incoming network delta highlights
     const yBlocks = ydoc.getArray<Y.Map<unknown>>('blocks');
+    const yMeta = ydoc.getMap<unknown>('meta');
+    const undoManager = new Y.UndoManager([yBlocks, yMeta], {
+      captureTimeout: 400,
+    });
+    const syncUndoFlags = () => {
+      setCanUndo(undoManager.undoStack.length > 0);
+      setCanRedo(undoManager.redoStack.length > 0);
+    };
+    undoManager.on('stack-item-added', syncUndoFlags);
+    undoManager.on('stack-item-popped', syncUndoFlags);
+    undoManager.on('stack-cleared', syncUndoFlags);
+    undoManagerRef.current = undoManager;
+    setCanUndo(false);
+    setCanRedo(false);
     const observeDeep = (events: Y.YEvent<Y.AbstractType<unknown>>[], tr: Y.Transaction) => {
       if (tr.origin !== 'remote') return;
       const now = Date.now();
@@ -294,6 +311,8 @@ export function useSyncDoc(
 
     return () => {
       socket.emit('leave-document', { docId });
+      undoManager.destroy();
+      undoManagerRef.current = null;
       yBlocks.unobserveDeep(observeDeep);
       ydoc.off('update', handleYDocUpdate);
       socket.disconnect();
@@ -335,7 +354,7 @@ export function useSyncDoc(
     (blockId: string, nextContent: string) => {
       const ydoc = ydocRef.current;
       if (!ydoc) return;
-      const yBlocks = ydoc.getArray<Y.Map<unknown>>('blocks');
+        const yBlocks = ydoc.getArray<Y.Map<unknown>>('blocks');
       const found = findYNodeById(yBlocks, blockId);
       if (!found) return;
 
@@ -391,7 +410,7 @@ export function useSyncDoc(
   }, []);
 
   const insertBlockAfter = useCallback(
-    (afterBlockId: string | null, type: ASTNodeType = 'paragraph'): string => {
+    (afterBlockId: string | null, type: ASTNodeType = 'paragraph', props?: Partial<ASTNodeProps>): string => {
       const ydoc = ydocRef.current;
       const newId = uuidv4();
       if (!ydoc) return newId;
@@ -399,6 +418,12 @@ export function useSyncDoc(
       const yBlocks = ydoc.getArray<Y.Map<unknown>>('blocks');
       ydoc.transact(() => {
         const yNode = createYBlock(newId, type, '', user.name);
+        if (props) {
+          const yProps = yNode.get('props') as Y.Map<unknown>;
+          for (const [k, v] of Object.entries(props)) {
+            if (v !== undefined) yProps.set(k, v);
+          }
+        }
         if (!afterBlockId) {
           yBlocks.push([yNode]);
         } else {
@@ -422,6 +447,20 @@ export function useSyncDoc(
       if (!ydoc) return newId;
 
       const yBlocks = ydoc.getArray<Y.Map<unknown>>('blocks');
+    const yMeta = ydoc.getMap<unknown>('meta');
+    const undoManager = new Y.UndoManager([yBlocks, yMeta], {
+      captureTimeout: 400,
+    });
+    const syncUndoFlags = () => {
+      setCanUndo(undoManager.undoStack.length > 0);
+      setCanRedo(undoManager.redoStack.length > 0);
+    };
+    undoManager.on('stack-item-added', syncUndoFlags);
+    undoManager.on('stack-item-popped', syncUndoFlags);
+    undoManager.on('stack-cleared', syncUndoFlags);
+    undoManagerRef.current = undoManager;
+    setCanUndo(false);
+    setCanRedo(false);
       const found = findYNodeById(yBlocks, parentBlockId);
       if (!found) return newId;
 
@@ -499,6 +538,14 @@ export function useSyncDoc(
     [docId]
   );
 
+  const undo = useCallback(() => {
+    undoManagerRef.current?.undo();
+  }, []);
+
+  const redo = useCallback(() => {
+    undoManagerRef.current?.redo();
+  }, []);
+
   return {
     title,
     icon,
@@ -510,6 +557,10 @@ export function useSyncDoc(
     mySocketId,
     lastNetworkDeltaAt,
     recentDeltaIds,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
     updateTitle,
     updateBlockContent,
     updateBlockProps,

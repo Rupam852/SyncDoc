@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { io } from 'socket.io-client';
 import {
   AlertCircle,
@@ -20,9 +20,10 @@ import {
   Wifi,
   WifiOff,
 } from 'lucide-react';
-import { ASTNodeType, CollaboratorIdentity, DocumentSummary } from '@/types/ast';
+import { ASTNode, ASTNodeProps, ASTNodeType, CollaboratorIdentity, DocumentSummary } from '@/types/ast';
 import { useSyncDoc } from '@/hooks/useSyncDoc';
 import { DocumentSidebar } from '@/components/DocumentSidebar';
+import { DocsToolbar } from '@/components/DocsToolbar';
 import { BlockItem } from '@/components/BlockItem';
 import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
 import { SignOutDialog } from '@/components/SignOutDialog';
@@ -64,6 +65,9 @@ function Workspace({
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
   const [collaboratorsMenuOpen, setCollaboratorsMenuOpen] = useState(false);
   const collaboratorsMenuRef = useRef<HTMLDivElement | null>(null);
+  const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
+  const activeTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const [pageMode, setPageMode] = useState<'pages' | 'pageless'>('pages');
   const [switchingDoc, setSwitchingDoc] = useState(false);
   const switchTimerRef = useRef<number | null>(null);
 
@@ -200,6 +204,10 @@ function Workspace({
     locks,
     mySocketId,
     recentDeltaIds,
+    canUndo,
+    canRedo,
+    undo,
+    redo,
     updateTitle,
     updateBlockContent,
     updateBlockProps,
@@ -282,7 +290,11 @@ function Workspace({
   };
 
   const handleFocusBlock = useCallback(
-    (blockId: string) => {
+    (blockId: string, textareaEl?: HTMLTextAreaElement | null) => {
+      setActiveBlockId(blockId);
+      if (textareaEl) {
+        activeTextareaRef.current = textareaEl;
+      }
       acquireLock(blockId);
       updateCursor(blockId, 0, 0);
     },
@@ -297,9 +309,62 @@ function Workspace({
     [releaseLock, updateCursor]
   );
 
-  const handleQuickInsert = (type: ASTNodeType) => {
+  const findBlockById = useCallback((list: ASTNode[], id: string | null): ASTNode | null => {
+    if (!id) return null;
+    for (const b of list) {
+      if (b.id === id) return b;
+      if (b.children?.length) {
+        const found = findBlockById(b.children, id);
+        if (found) return found;
+      }
+    }
+    return null;
+  }, []);
+
+  const activeBlock = useMemo(
+    () => findBlockById(blocks, activeBlockId) || blocks[0] || null,
+    [blocks, activeBlockId, findBlockById]
+  );
+
+  const { wordCount, charCount } = useMemo(() => {
+    let text = '';
+    const collect = (list: ASTNode[]) => {
+      for (const b of list) {
+        if (b.content) text += ` ${b.content}`;
+        if (b.children?.length) collect(b.children);
+      }
+    };
+    collect(blocks);
+    const trimmed = text.trim();
+    return {
+      wordCount: trimmed ? trimmed.split(/\s+/).length : 0,
+      charCount: trimmed.length,
+    };
+  }, [blocks]);
+
+  const handleWrapSelection = useCallback(
+    (prefix: string, suffix = prefix, placeholder = 'text') => {
+      if (!activeBlock || isReadOnly) return;
+      const el = activeTextareaRef.current;
+      const content = activeBlock.content || '';
+      const start = el && el.value === content ? el.selectionStart || 0 : content.length;
+      const end = el && el.value === content ? el.selectionEnd || 0 : content.length;
+      const selected = content.slice(start, end) || placeholder;
+      const next = `${content.slice(0, start)}${prefix}${selected}${suffix}${content.slice(end)}`;
+      updateBlockContent(activeBlock.id, next);
+      if (el) {
+        requestAnimationFrame(() => {
+          el.focus();
+          el.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
+        });
+      }
+    },
+    [activeBlock, isReadOnly, updateBlockContent]
+  );
+
+  const handleQuickInsert = (type: ASTNodeType, props?: ASTNodeProps) => {
     const lastBlockId = blocks.length > 0 ? blocks[blocks.length - 1].id : null;
-    insertBlockAfter(lastBlockId, type);
+    insertBlockAfter(lastBlockId, type, props);
   };
 
   return (
@@ -500,6 +565,32 @@ function Workspace({
           </div>
         </header>
 
+        {/* Google Docs-style Formatting Toolbar */}
+        {activeDocId && !isPausedPrivate && (
+          <DocsToolbar
+            activeBlock={activeBlock}
+            readOnly={isReadOnly}
+            canUndo={canUndo}
+            canRedo={canRedo}
+            pageMode={pageMode}
+            wordCount={wordCount}
+            onUndo={undo}
+            onRedo={redo}
+            onChangeBlockStyle={(type, props) => {
+              if (!activeBlock) return;
+              changeBlockType(activeBlock.id, type);
+              if (props) updateBlockProps(activeBlock.id, props);
+            }}
+            onWrapSelection={handleWrapSelection}
+            onAlignBlock={(align) => {
+              if (!activeBlock) return;
+              updateBlockProps(activeBlock.id, { align });
+            }}
+            onInsertBlock={handleQuickInsert}
+            onTogglePageMode={() => setPageMode((m) => (m === 'pages' ? 'pageless' : 'pages'))}
+          />
+        )}
+
         {/* Live Access Notification Banner */}
         {accessNotice && (
           <div className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-300">
@@ -551,9 +642,16 @@ function Workspace({
           ) : switchingDoc || (!synced && blocks.length === 0) ? (
             <EditorCanvasSkeleton />
           ) : (
-            <div key={activeDocId} className="mx-auto max-w-3xl space-y-6 pb-24 animate-soft-fade">
+            <div
+              key={activeDocId}
+              className={
+                pageMode === 'pages'
+                  ? 'mx-auto max-w-[816px] min-h-[920px] rounded-2xl border border-border/70 bg-card/90 px-6 py-8 sm:px-14 sm:py-12 shadow-xl backdrop-blur-md space-y-5 pb-20 animate-soft-fade'
+                  : 'mx-auto max-w-5xl space-y-5 pb-24 animate-soft-fade'
+              }
+            >
               {/* Document Title */}
-              <div className="flex items-center gap-3.5 border-b border-border pb-4">
+              <div className="flex items-center gap-3.5 border-b border-border/70 pb-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-xs">
                   <FileText className="h-5 w-5" />
                 </div>
@@ -569,7 +667,7 @@ function Workspace({
               </div>
 
               {/* AST Block List */}
-              <div className="space-y-2.5">
+              <div className="space-y-1.5">
                 {blocks.map((block, idx) => (
                   <BlockItem
                     key={block.id}
@@ -597,8 +695,10 @@ function Workspace({
 
               {/* Quick Block Inserter Bar (hidden in Read-Only mode) */}
               {!isReadOnly && (
-                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-card/50 p-3">
-                  <span className="text-xs font-medium text-muted-foreground mr-1">Insert block:</span>
+                <div className="mt-6 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border/80 bg-background/40 p-3">
+                  <span className="text-xs font-medium text-muted-foreground mr-1">
+                    Type <code className="rounded bg-muted px-1 py-0.5 text-[11px]">/</code> or insert:
+                  </span>
                   <Button variant="outline" size="sm" onClick={() => handleQuickInsert('paragraph')}>
                     <Plus className="h-3.5 w-3.5" />
                     Paragraph
@@ -625,6 +725,14 @@ function Workspace({
                   </Button>
                 </div>
               )}
+
+              {/* Google Docs-style Page Footer Stats */}
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-4 text-[11px] text-muted-foreground">
+                <span>
+                  {wordCount} words · {charCount} characters · {blocks.length} AST blocks
+                </span>
+                <span className="capitalize">{pageMode} layout · Yjs CRDT synced</span>
+              </div>
             </div>
           )}
         </main>
