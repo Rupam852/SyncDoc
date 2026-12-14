@@ -18,6 +18,7 @@ import {
   notifyUser,
   persistRoomNow,
   revokeAllSharedAccess,
+  syncRoomTitle,
 } from '../services/yjsSync';
 import { TokenPayload, verifyToken } from '../utils/authCrypto';
 
@@ -521,8 +522,10 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     }
 
     const { title, icon, blocks, tags } = req.body || {};
+    let titleUpdated = false;
     if (typeof title === 'string') {
       doc.title = sanitizeBlockContent(title) || 'Untitled Document';
+      titleUpdated = true;
     }
     if (typeof icon === 'string') {
       doc.icon = icon;
@@ -537,6 +540,19 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
     }
 
     await doc.save();
+
+    if (titleUpdated) {
+      syncRoomTitle(String(doc._id), doc.title);
+      if (doc.ownerId && (!user || String(doc.ownerId) !== user.sub)) {
+        notifyUser(String(doc.ownerId), 'documents-changed', { docId: String(doc._id), action: 'renamed' });
+      }
+      for (const s of doc.sharedWith) {
+        if (!user || s.userId !== user.sub) {
+          notifyUser(s.userId, 'documents-changed', { docId: String(doc._id), action: 'renamed' });
+        }
+      }
+    }
+
     res.json({ document: doc });
   } catch (err) {
     next(err);

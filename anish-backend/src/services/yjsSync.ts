@@ -348,6 +348,25 @@ function schedulePersist(docId: string): void {
   }, PERSIST_DEBOUNCE_MS);
 }
 
+export function syncRoomTitle(docId: string, nextTitle: string): void {
+  const room = rooms.get(docId);
+  if (!room || !ioInstance) return;
+
+  const yMeta = room.ydoc.getMap<unknown>('meta');
+  if (yMeta.get('title') === nextTitle) return;
+
+  const beforeState = Y.encodeStateVector(room.ydoc);
+  room.ydoc.transact(() => {
+    yMeta.set('title', nextTitle);
+  }, 'rest-sync');
+  const diff = Y.encodeStateAsUpdate(room.ydoc, beforeState);
+
+  ioInstance.to(docId).emit('yjs-update', {
+    docId,
+    update: Array.from(diff),
+  });
+}
+
 export function invalidateRoomCache(docId: string): void {
   const room = rooms.get(docId);
   if (room) {
@@ -521,7 +540,7 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
         if (!room) return;
 
         const role = room.roles.get(socket.id);
-        if (role === 'read') {
+        if (!role || role === 'read') {
           socket.emit('access-denied', { docId, message: 'Read-only access cannot modify this document.' });
           return;
         }
@@ -557,7 +576,7 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
         if (!room) return;
 
         const role = room.roles.get(socket.id);
-        if (role === 'read') {
+        if (!role || role === 'read') {
           socket.emit('access-denied', { docId, message: 'Read-only access cannot modify this document.' });
           return;
         }
@@ -582,7 +601,8 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
       const room = rooms.get(docId);
       if (!room || !blockId) return;
 
-      if (room.roles.get(socket.id) === 'read') return;
+      const role = room.roles.get(socket.id);
+      if (!role || role === 'read') return;
 
       pruneExpiredLocks(room);
       const user = room.presence.get(socket.id);
