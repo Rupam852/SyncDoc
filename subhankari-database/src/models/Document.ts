@@ -29,6 +29,18 @@ export interface IASTNode {
   updatedAt?: Date;
 }
 
+export type ShareRole = 'read' | 'write' | 'full';
+
+export interface ISharedUser {
+  userId: string;
+  name: string;
+  email: string;
+  color: string;
+  avatarUrl?: string;
+  role: ShareRole;
+  joinedAt: Date;
+}
+
 export interface ISyncDocument extends MongooseDocument {
   title: string;
   slug: string;
@@ -38,6 +50,9 @@ export interface ISyncDocument extends MongooseDocument {
   version: number;
   ownerId?: mongoose.Types.ObjectId;
   visibility: 'private' | 'shared';
+  shareCode?: string;
+  defaultShareRole: ShareRole;
+  sharedWith: ISharedUser[];
   createdBy: string;
   tags: string[];
   createdAt: Date;
@@ -141,7 +156,36 @@ const SyncDocumentSchema = new Schema<ISyncDocument>(
     visibility: {
       type: String,
       enum: ['private', 'shared'],
-      default: 'shared',
+      default: 'private',
+    },
+    shareCode: {
+      type: String,
+      trim: true,
+      uppercase: true,
+      sparse: true,
+      unique: true,
+    },
+    defaultShareRole: {
+      type: String,
+      enum: ['read', 'write', 'full'],
+      default: 'write',
+    },
+    sharedWith: {
+      type: [
+        new Schema<ISharedUser>(
+          {
+            userId: { type: String, required: true },
+            name: { type: String, required: true },
+            email: { type: String, default: '' },
+            color: { type: String, default: '#4f46e5' },
+            avatarUrl: { type: String, default: '' },
+            role: { type: String, enum: ['read', 'write', 'full'], default: 'write' },
+            joinedAt: { type: Date, default: Date.now },
+          },
+          { _id: false }
+        ),
+      ],
+      default: [],
     },
     createdBy: {
       type: String,
