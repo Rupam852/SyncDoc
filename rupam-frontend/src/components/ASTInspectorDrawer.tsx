@@ -96,12 +96,7 @@ export function ASTInspectorDrawer({
         </Button>
       </div>
 
-      <div
-        className={cn(
-          'flex-1 overflow-y-auto p-3.5 space-y-3.5 transition-opacity duration-300 ease-out',
-          loading ? 'opacity-45' : 'opacity-100'
-        )}
-      >
+      <div className="flex-1 overflow-y-auto p-3.5 space-y-3.5">
         {/* Export & Security Card */}
         <section className="rounded-2xl border border-border/80 bg-background/40 p-3.5 space-y-3">
           <div className="flex items-center justify-between">
@@ -153,7 +148,12 @@ export function ASTInspectorDrawer({
             </Badge>
           </div>
 
-          <div className="space-y-1.5">
+          <div
+            className={cn(
+              'space-y-1.5 transition-opacity duration-300 ease-out',
+              loading ? 'opacity-25' : 'opacity-100'
+            )}
+          >
             {presence.length === 0 ? (
               <p className="text-xs text-muted-foreground">Connecting to room...</p>
             ) : (
@@ -214,7 +214,12 @@ export function ASTInspectorDrawer({
               All AST blocks are unlocked.
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div
+            className={cn(
+              'space-y-1.5 transition-opacity duration-300 ease-out',
+              loading ? 'opacity-25' : 'opacity-100'
+            )}
+          >
               {locks.map((l) => (
                 <div
                   key={l.blockId}
@@ -283,19 +288,26 @@ export function ASTInspectorDrawer({
             </div>
           </div>
 
-          {viewTab === 'json' ? (
-            <pre className="max-h-80 overflow-auto rounded-xl border border-slate-800/80 bg-slate-950/95 p-3 font-mono text-[11px] leading-relaxed text-slate-200">
-              {jsonString}
-            </pre>
-          ) : (
-            <div className="max-h-80 overflow-y-auto space-y-1.5 pr-1">
-              {blocks.length === 0 ? (
-                <p className="text-xs text-muted-foreground">Empty AST</p>
-              ) : (
-                blocks.map((node, i) => <ASTTreeNode key={node.id} node={node} index={i} depth={0} />)
-              )}
-            </div>
-          )}
+          <div
+            className={cn(
+              'transition-opacity duration-300 ease-out',
+              loading ? 'opacity-25' : 'opacity-100'
+            )}
+          >
+            {viewTab === 'json' ? (
+              <pre className="max-h-80 overflow-auto rounded-xl border border-slate-800/80 bg-slate-950/95 p-3 font-mono text-[11px] leading-relaxed text-slate-200">
+                {jsonString}
+              </pre>
+            ) : (
+              <div className="max-h-80 overflow-y-auto space-y-1.5 pr-1">
+                {blocks.length === 0 ? (
+                  <p className="text-xs text-muted-foreground">Empty AST</p>
+                ) : (
+                  blocks.map((node, i) => <ASTTreeNode key={node.id} node={node} index={i} depth={0} />)
+                )}
+              </div>
+            )}
+          </div>
         </section>
       </div>
     </aside>
