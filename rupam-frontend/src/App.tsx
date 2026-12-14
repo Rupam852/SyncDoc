@@ -30,6 +30,7 @@ import { Badge } from '@/components/ui/badge';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
 const TOKEN_KEY = 'syncdoc_token';
+const THEME_KEY = 'syncdoc_theme';
 
 type ViewMode = 'landing' | 'login' | 'signup' | 'workspace';
 
@@ -428,7 +429,7 @@ function Workspace({
 }
 
 export function App() {
-  const [darkMode, setDarkMode] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => localStorage.getItem(THEME_KEY) === 'dark');
   const [view, setView] = useState<ViewMode>('landing');
   const [identity, setIdentity] = useState<CollaboratorIdentity | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(() => Boolean(localStorage.getItem(TOKEN_KEY)));
@@ -437,6 +438,7 @@ export function App() {
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
+    localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
   // Restore session if JWT exists in localStorage
