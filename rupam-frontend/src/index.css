@@ -104,3 +104,47 @@
     0 8px 32px -4px rgba(0, 0, 0, 0.45),
     inset 0 1px 0 0 rgba(255, 255, 255, 0.08);
 }
+
+/* Sleek auto-hiding thin scrollbars (Modern Web Guidance) */
+* {
+  --scrollbar-thumb: transparent;
+  --scrollbar-track: transparent;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*:hover,
+*:focus-within {
+  --scrollbar-thumb: rgba(71, 85, 105, 0.55);
+}
+
+.dark *:hover,
+.dark *:focus-within {
+  --scrollbar-thumb: rgba(148, 163, 184, 0.48);
+}
+
+@media (prefers-contrast: more) {
+  * {
+    --scrollbar-thumb: #475569;
+  }
+  .dark * {
+    --scrollbar-thumb: #cbd5e1;
+  }
+}
+
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 9999px;
+  }
+}
