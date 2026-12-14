@@ -731,6 +731,9 @@ export function AuthPage({
                   placeholder="000000"
                   className="h-12 rounded-xl text-center font-mono text-xl font-bold tracking-[0.5em]"
                 />
+                <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-300">
+                  Please also check your <strong>Spam / Junk</strong> folder if you don&apos;t see the code in your Inbox.
+                </p>
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span>Expires in 10 minutes</span>
                   <button
