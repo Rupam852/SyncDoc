@@ -3,7 +3,10 @@ import mongoose, { Schema, Document as MongooseDocument } from 'mongoose';
 export interface IUser extends MongooseDocument {
   name: string;
   email: string;
-  passwordHash: string;
+  passwordHash?: string;
+  authProvider: 'local' | 'google';
+  googleId?: string;
+  avatarUrl?: string;
   color: string;
   role: string;
   createdAt: Date;
@@ -29,8 +32,19 @@ const UserSchema = new Schema<IUser>(
     },
     passwordHash: {
       type: String,
-      required: true,
       select: false,
+    },
+    authProvider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local',
+    },
+    googleId: {
+      type: String,
+      sparse: true,
+    },
+    avatarUrl: {
+      type: String,
     },
     color: {
       type: String,
