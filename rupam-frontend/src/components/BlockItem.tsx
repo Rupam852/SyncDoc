@@ -231,6 +231,7 @@ export const BlockItem = React.memo(function BlockItem({
           </div>
           <textarea
             ref={textareaRef}
+            data-block-id={node.id}
             value={node.content}
             readOnly={isDisabled}
             onFocus={(e) => !readOnly && onFocusBlock(node.id, e.currentTarget)}
@@ -309,6 +310,7 @@ export const BlockItem = React.memo(function BlockItem({
 
         <textarea
           ref={textareaRef}
+          data-block-id={node.id}
           value={node.content}
           readOnly={isDisabled}
           onFocus={(e) => !readOnly && onFocusBlock(node.id, e.currentTarget)}

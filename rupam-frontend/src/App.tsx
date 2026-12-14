@@ -364,7 +364,29 @@ function Workspace({
 
   const handleQuickInsert = (type: ASTNodeType, props?: ASTNodeProps) => {
     const lastBlockId = blocks.length > 0 ? blocks[blocks.length - 1].id : null;
-    insertBlockAfter(lastBlockId, type, props);
+    const newId = insertBlockAfter(lastBlockId, type, props);
+    setTimeout(() => {
+      const el = document.querySelector<HTMLTextAreaElement>(`textarea[data-block-id="${newId}"]`);
+      el?.focus();
+    }, 30);
+  };
+
+  const handlePaperAreaClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (isReadOnly) return;
+    if (e.target !== e.currentTarget) return;
+    const lastBlock = blocks.length > 0 ? blocks[blocks.length - 1] : null;
+    if (lastBlock && lastBlock.type === 'paragraph' && !lastBlock.content.trim()) {
+      const el = document.querySelector<HTMLTextAreaElement>(
+        `textarea[data-block-id="${lastBlock.id}"]`
+      );
+      el?.focus();
+      return;
+    }
+    const newId = insertBlockAfter(lastBlock?.id || null, 'paragraph');
+    setTimeout(() => {
+      const el = document.querySelector<HTMLTextAreaElement>(`textarea[data-block-id="${newId}"]`);
+      el?.focus();
+    }, 30);
   };
 
   return (
@@ -644,10 +666,11 @@ function Workspace({
           ) : (
             <div
               key={activeDocId}
+              onClick={handlePaperAreaClick}
               className={
                 pageMode === 'pages'
-                  ? 'mx-auto max-w-[816px] min-h-[920px] rounded-2xl border border-border/70 bg-card/90 px-6 py-8 sm:px-14 sm:py-12 shadow-xl backdrop-blur-md space-y-5 pb-20 animate-soft-fade'
-                  : 'mx-auto max-w-5xl space-y-5 pb-24 animate-soft-fade'
+                  ? 'mx-auto flex flex-col max-w-[816px] min-h-[920px] rounded-2xl border border-border/70 bg-card/90 px-6 py-8 sm:px-14 sm:py-12 shadow-xl backdrop-blur-md space-y-5 pb-12 animate-soft-fade cursor-text'
+                  : 'mx-auto flex flex-col max-w-5xl min-h-[calc(100vh-12rem)] space-y-5 pb-16 animate-soft-fade cursor-text'
               }
             >
               {/* Document Title */}
@@ -692,6 +715,12 @@ function Workspace({
                   />
                 ))}
               </div>
+
+              {/* Clickable empty writing area (Google Docs click-anywhere-to-type) */}
+              <div
+                onClick={handlePaperAreaClick}
+                className="flex-1 min-h-[180px] cursor-text"
+              />
 
               {/* Quick Block Inserter Bar (hidden in Read-Only mode) */}
               {!isReadOnly && (
