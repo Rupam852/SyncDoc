@@ -62,6 +62,19 @@ function Workspace({
   const [shareModalDoc, setShareModalDoc] = useState<DocumentSummary | null>(null);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
+  const [switchingDoc, setSwitchingDoc] = useState(false);
+
+  const handleSelectDoc = useCallback(
+    (nextId: string) => {
+      if (nextId === activeDocId) return;
+      setSwitchingDoc(true);
+      setActiveDocId(nextId);
+      setTimeout(() => {
+        setSwitchingDoc(false);
+      }, 240);
+    },
+    [activeDocId]
+  );
 
   const getAuthHeaders = useCallback((): Record<string, string> => {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -273,7 +286,7 @@ function Workspace({
           activeDocId={activeDocId}
           loading={loadingDocs}
           identity={identity}
-          onSelectDoc={setActiveDocId}
+          onSelectDoc={handleSelectDoc}
           onCreateDoc={handleCreateDoc}
           onDeleteDoc={handleDeleteDoc}
           onRenameDoc={handleRenameDoc}
@@ -432,7 +445,7 @@ function Workspace({
                 )}
               </div>
             </div>
-          ) : !synced && blocks.length === 0 ? (
+          ) : switchingDoc || (!synced && blocks.length === 0) ? (
             <EditorCanvasSkeleton />
           ) : (
             <div key={activeDocId} className="mx-auto max-w-3xl space-y-6 pb-24 animate-fade-up">

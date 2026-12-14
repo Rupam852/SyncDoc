@@ -184,6 +184,7 @@ export function useSyncDoc(
     if (!docId) return;
 
     setSynced(false);
+    setTitle('');
     setBlocks([]);
     setPresence([]);
     setLocks([]);
