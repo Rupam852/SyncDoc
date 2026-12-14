@@ -21,6 +21,7 @@ import { BlockItem } from '@/components/BlockItem';
 import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
 import { SignOutDialog } from '@/components/SignOutDialog';
 import { SignInOverlay } from '@/components/SignInOverlay';
+import { DesktopOnlyGate } from '@/components/DesktopOnlyGate';
 import { EditorCanvasSkeleton, WorkspaceSkeleton } from '@/components/WorkspaceSkeleton';
 import { LandingPage } from '@/pages/LandingPage';
 import { AuthPage } from '@/pages/AuthPage';
@@ -404,6 +405,12 @@ function Workspace({
         presence={presence}
         locks={locks}
         onClose={() => setInspectorOpen(false)}
+      />
+
+      {/* Mobile Workspace Gate (< 768px) */}
+      <DesktopOnlyGate
+        userName={identity.name}
+        onSignOut={() => setSignOutConfirmOpen(true)}
       />
 
       {/* Centered Sign-Out Confirmation Dialog */}
