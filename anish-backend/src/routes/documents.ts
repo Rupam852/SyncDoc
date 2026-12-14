@@ -4,14 +4,40 @@ import { SyncDocument, IASTNode } from '../../../subhankari-database/src/models/
 import { sanitizeAST, sanitizeBlockContent } from '../../../mistu-security-qa/src/services/sanitizer';
 import { exportDocumentToHTML, exportDocumentToPDF } from '../../../mistu-security-qa/src/services/exporter';
 import { invalidateRoomCache, persistRoomNow, getRoomSnapshot } from '../services/yjsSync';
+import { TokenPayload, verifyToken } from '../utils/authCrypto';
 
 const router = Router();
 
-// List all documents (metadata + block count)
-router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
+function getAuthUser(req: Request): TokenPayload | null {
+  const authHeader = req.headers.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
+  return token ? verifyToken(token) : null;
+}
+
+function canAccessDocument(
+  doc: { visibility?: string; ownerId?: unknown },
+  user: TokenPayload | null
+): boolean {
+  if (doc.visibility !== 'private') return true;
+  if (!doc.ownerId) return true;
+  return Boolean(user && String(doc.ownerId) === user.sub);
+}
+
+// List documents accessible to the current user (shared + user's own private docs)
+router.get('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const docs = await SyncDocument.find({})
-      .select('title slug icon version createdBy tags blocks updatedAt createdAt')
+    const user = getAuthUser(req);
+    const filter = user
+      ? {
+          $or: [
+            { visibility: { $ne: 'private' } },
+            { ownerId: user.sub },
+          ],
+        }
+      : { visibility: { $ne: 'private' } };
+
+    const docs = await SyncDocument.find(filter)
+      .select('title slug icon version ownerId visibility createdBy tags blocks updatedAt createdAt')
       .sort({ updatedAt: -1 })
       .lean();
 
@@ -21,6 +47,8 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
       slug: d.slug,
       icon: d.icon,
       version: d.version,
+      ownerId: d.ownerId ? String(d.ownerId) : undefined,
+      visibility: d.visibility || 'shared',
       createdBy: d.createdBy,
       tags: d.tags,
       blockCount: Array.isArray(d.blocks) ? d.blocks.length : 0,
@@ -34,10 +62,14 @@ router.get('/', async (_req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-// Create a new document
+// Create a new document (bound to logged-in user's profile)
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { title, icon, createdBy, tags, blocks } = req.body || {};
+    const user = getAuthUser(req);
+    const { title, icon, createdBy, tags, blocks, visibility } = req.body || {};
+
+    const authorName = user?.name || sanitizeBlockContent(createdBy || 'Rupam Bairagya');
+    const docVisibility = visibility === 'private' ? 'private' : 'shared';
 
     const defaultBlocks: IASTNode[] =
       Array.isArray(blocks) && blocks.length > 0
@@ -50,7 +82,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
               props: { level: 1 },
               children: [],
               order: 0,
-              updatedBy: createdBy || 'Rupam Bairagya',
+              updatedBy: authorName,
             },
             {
               id: uuidv4(),
@@ -59,14 +91,16 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
               props: {},
               children: [],
               order: 1,
-              updatedBy: createdBy || 'Rupam Bairagya',
+              updatedBy: authorName,
             },
           ];
 
     const doc = new SyncDocument({
       title: sanitizeBlockContent(title || 'Untitled Document') || 'Untitled Document',
       icon: icon || '📄',
-      createdBy: sanitizeBlockContent(createdBy || 'Rupam Bairagya'),
+      ownerId: user?.sub || undefined,
+      visibility: docVisibility,
+      createdBy: authorName,
       tags: Array.isArray(tags) ? tags.map((t) => sanitizeBlockContent(String(t))) : [],
       blocks: defaultBlocks,
     });
@@ -81,10 +115,16 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
 // Get single document by ID
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const user = getAuthUser(req);
     await persistRoomNow(String(req.params.id));
     const doc = await SyncDocument.findById(req.params.id).lean();
     if (!doc) {
       res.status(404).json({ error: 'Not Found', message: 'Document not found' });
+      return;
+    }
+
+    if (!canAccessDocument(doc, user)) {
+      res.status(403).json({ error: 'Forbidden', message: 'This document is private to its owner' });
       return;
     }
 
@@ -95,28 +135,38 @@ router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   }
 });
 
-// Update document AST directly via REST
+// Update document AST or visibility directly via REST
 router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const user = getAuthUser(req);
     const doc = await SyncDocument.findById(req.params.id);
     if (!doc) {
       res.status(404).json({ error: 'Not Found', message: 'Document not found' });
       return;
     }
 
-    const { title, icon, blocks, tags } = req.body || {};
+    if (!canAccessDocument(doc, user)) {
+      res.status(403).json({ error: 'Forbidden', message: 'This document is private to its owner' });
+      return;
+    }
+
+    const { title, icon, blocks, tags, visibility } = req.body || {};
     if (typeof title === 'string') {
       doc.title = sanitizeBlockContent(title) || 'Untitled Document';
     }
     if (typeof icon === 'string') {
       doc.icon = icon;
     }
+    if (visibility === 'private' || visibility === 'shared') {
+      if (!doc.ownerId || (user && String(doc.ownerId) === user.sub)) {
+        doc.visibility = visibility;
+      }
+    }
     if (Array.isArray(tags)) {
       doc.tags = tags.map((t) => sanitizeBlockContent(String(t)));
     }
     if (Array.isArray(blocks)) {
       doc.blocks = sanitizeAST(blocks);
-      // Clear cached Yjs binary state so next join re-hydrates from updated AST
       doc.yjsState = undefined;
       invalidateRoomCache(String(req.params.id));
     }
@@ -131,12 +181,20 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
 // Delete document
 router.delete('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    invalidateRoomCache(String(req.params.id));
-    const deleted = await SyncDocument.findByIdAndDelete(req.params.id);
-    if (!deleted) {
+    const user = getAuthUser(req);
+    const doc = await SyncDocument.findById(req.params.id);
+    if (!doc) {
       res.status(404).json({ error: 'Not Found', message: 'Document not found' });
       return;
     }
+
+    if (!canAccessDocument(doc, user)) {
+      res.status(403).json({ error: 'Forbidden', message: 'Only the owner can delete a private document' });
+      return;
+    }
+
+    invalidateRoomCache(String(req.params.id));
+    await SyncDocument.findByIdAndDelete(req.params.id);
     res.json({ deleted: true, id: req.params.id });
   } catch (err) {
     next(err);
