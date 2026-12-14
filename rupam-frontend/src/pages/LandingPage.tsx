@@ -1,8 +1,13 @@
+import { useState } from 'react';
 import {
   ArrowRight,
+  ChevronDown,
   Code2,
+  Database,
+  ExternalLink,
   FileDown,
   GitBranch,
+  Layers,
   Lock,
   Moon,
   ShieldCheck,
@@ -14,12 +19,15 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { SyncDocLogo } from '@/components/SyncDocLogo';
+import { LegalDialog, LegalTab } from '@/components/LegalDialog';
 
 interface LandingPageProps {
   darkMode: boolean;
   onToggleDarkMode: () => void;
   onNavigateAuth: (mode: 'login' | 'signup') => void;
 }
+
+const GITHUB_REPO_URL = 'https://github.com/Rupam852/SyncDoc';
 
 const FEATURES = [
   {
@@ -48,17 +56,109 @@ const FEATURES = [
   },
 ];
 
+const PIPELINE_STEPS = [
+  {
+    step: '01',
+    title: 'Block UI → AST',
+    detail: 'Granular React.memo blocks update individual AST nodes without full-editor rebuilds.',
+    icon: <Layers className="h-4 w-4 text-primary" />,
+  },
+  {
+    step: '02',
+    title: 'Yjs CRDT Deltas',
+    detail: 'Y.Array & Y.Text binary updates sync over Socket.io with 30s soft block locks.',
+    icon: <Zap className="h-4 w-4 text-primary" />,
+  },
+  {
+    step: '03',
+    title: 'Mongoose Pre-Save',
+    detail: 'Recursive validation enforces unique node IDs, max depth, and normalized order.',
+    icon: <Database className="h-4 w-4 text-primary" />,
+  },
+  {
+    step: '04',
+    title: 'DOMPurify & PDF',
+    detail: 'XSS payloads are stripped before generating safe HTML and PDFKit documents.',
+    icon: <FileDown className="h-4 w-4 text-primary" />,
+  },
+];
+
+const TEAM_MEMBERS = [
+  {
+    name: 'Rupam Bairagya',
+    role: 'Frontend & UI Lead',
+    module: 'rupam-frontend/',
+    branch: 'rupam',
+    color: '#4f46e5',
+    summary: 'React TypeScript AST Block Editor, Glass Material 3 UI, Auth & Live Presence.',
+  },
+  {
+    name: 'Anish Das',
+    role: 'Backend & CRDT Lead',
+    module: 'anish-backend/',
+    branch: 'anish',
+    color: '#0ea5e9',
+    summary: 'Express REST APIs, Socket.io Room Engine, Yjs Sync & JWT Authentication.',
+  },
+  {
+    name: 'Subhankari Mondal',
+    role: 'Database & Schema Lead',
+    module: 'subhankari-database/',
+    branch: 'subhankari',
+    color: '#10b981',
+    summary: 'MongoDB Atlas, Hierarchical AST Mongoose Schemas & Pre-Save Integrity Hooks.',
+  },
+  {
+    name: 'Mistu Naskar',
+    role: 'Security, Export & QA Lead',
+    module: 'mistu-security-qa/',
+    branch: 'mistu',
+    color: '#f59e0b',
+    summary: 'DOMPurify XSS Sanitization, HTML/PDF Export Pipeline & 10-Client Stress Test.',
+  },
+];
+
+const FAQS = [
+  {
+    q: 'How does SyncDoc prevent destructive merge overwrites?',
+    a: 'Instead of syncing plain text blobs, SyncDoc maps each block to a Y.Map containing a Y.Text content field and Y.Array children. Concurrent edits in separate blocks or even inside the same paragraph merge mathematically via Yjs CRDT vector clocks.',
+  },
+  {
+    q: 'What happens when two collaborators edit the same block?',
+    a: 'SyncDoc acquires a soft 30-second operational lock when a user focuses a block, displaying a live badge ("Anish Das is editing") to others. Locks auto-release on blur or disconnect so documents never deadlock.',
+  },
+  {
+    q: 'Can I create private documents just for myself?',
+    a: 'Yes! After signing in with Email or Google, you can create either Shared documents for real-time team collaboration or Private documents restricted strictly to your account.',
+  },
+  {
+    q: 'How are HTML and PDF exports protected against XSS?',
+    a: 'Every AST node and HTML export runs through strict server-side DOMPurify + JSDOM sanitization, stripping <script> tags, inline event handlers (onerror, onclick), and dangerous URI schemes before saving or exporting.',
+  },
+];
+
 export function LandingPage({
   darkMode,
   onToggleDarkMode,
   onNavigateAuth,
 }: LandingPageProps) {
+  const [legalOpen, setLegalOpen] = useState(false);
+  const [legalTab, setLegalTab] = useState<LegalTab>('terms');
+
+  const openLegal = (tab: LegalTab) => {
+    setLegalTab(tab);
+    setLegalOpen(true);
+  };
+
   return (
     <div className="min-h-screen text-foreground flex flex-col scroll-smooth">
       {/* Floating Glass Material 3 Navbar */}
       <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
         <header className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border border-border/80 glass-surface px-4 sm:px-5">
-          <a href="#" className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl">
+          <a
+            href="#"
+            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+          >
             <SyncDocLogo className="h-9 w-9" />
             <div className="flex items-center gap-2">
               <span className="text-base font-bold tracking-tight">SyncDoc</span>
@@ -77,16 +177,22 @@ export function LandingPage({
               Features
             </a>
             <a
-              href="#preview"
+              href="#architecture"
               className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
             >
-              Live CRDT
+              Architecture
             </a>
             <a
               href="#team"
               className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
             >
               Team
+            </a>
+            <a
+              href="#faq"
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            >
+              FAQ
             </a>
           </nav>
 
@@ -123,7 +229,7 @@ export function LandingPage({
 
       {/* Hero Section */}
       <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-4 pt-16 pb-14 sm:px-6 lg:pt-24">
+        <section className="mx-auto max-w-6xl px-4 pt-14 pb-16 sm:px-6 lg:pt-20">
           <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
             <div className="space-y-6 animate-fade-up">
               <Badge variant="default" className="px-3 py-1 text-xs">
@@ -147,7 +253,7 @@ export function LandingPage({
               <div className="flex flex-wrap items-center gap-3 pt-2">
                 <Button
                   size="md"
-                  className="h-11 px-6 text-sm"
+                  className="h-11 px-6 text-sm rounded-xl"
                   onClick={() => onNavigateAuth('signup')}
                 >
                   Create Free Account
@@ -156,7 +262,7 @@ export function LandingPage({
                 <Button
                   variant="outline"
                   size="md"
-                  className="h-11 px-6 text-sm"
+                  className="h-11 px-6 text-sm rounded-xl bg-card/60"
                   onClick={() => onNavigateAuth('login')}
                 >
                   Sign In to Workspace
@@ -241,7 +347,7 @@ export function LandingPage({
         </section>
 
         {/* Features Grid */}
-        <section id="features" className="border-t border-border bg-muted/30 py-16">
+        <section id="features" className="border-t border-border/70 bg-muted/20 py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
             <div className="max-w-2xl space-y-2">
               <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -257,8 +363,8 @@ export function LandingPage({
               {FEATURES.map((f, idx) => (
                 <div
                   key={f.title}
-                  className="rounded-2xl border border-border glass-surface p-5 space-y-3 transition-all hover:border-primary/40 hover:-translate-y-0.5 animate-fade-up"
-                  style={{ animationDelay: `${140 + idx * 60}ms` }}
+                  className="rounded-2xl border border-border glass-surface p-5 space-y-3 transition-all hover:border-primary/40 hover:-translate-y-1 animate-fade-up"
+                  style={{ animationDelay: `${120 + idx * 60}ms` }}
                 >
                   <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent">
                     {f.icon}
@@ -270,19 +376,183 @@ export function LandingPage({
             </div>
           </div>
         </section>
+
+        {/* Architecture Pipeline */}
+        <section id="architecture" className="border-t border-border/70 py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-2">
+                <Badge variant="secondary" className="text-[11px]">
+                  How SyncDoc Works
+                </Badge>
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  End-to-End AST & CRDT Data Flow
+                </h2>
+              </div>
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
+              >
+                Explore Source on GitHub
+                <ExternalLink className="h-3.5 w-3.5" />
+              </a>
+            </div>
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {PIPELINE_STEPS.map((s) => (
+                <div
+                  key={s.step}
+                  className="rounded-2xl border border-border glass-surface p-5 space-y-3 transition-all hover:border-primary/40"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-xs font-bold text-primary">{s.step}</span>
+                    <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-accent">
+                      {s.icon}
+                    </div>
+                  </div>
+                  <h3 className="text-sm font-semibold">{s.title}</h3>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{s.detail}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Team & Repository Section */}
+        <section id="team" className="border-t border-border/70 bg-muted/20 py-16">
+          <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+              <div className="max-w-2xl space-y-2">
+                <Badge variant="default" className="text-[11px]">
+                  Infotact Solutions · Internship Team
+                </Badge>
+                <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                  Meet the SyncDoc Engineering Team
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  Modularly architected across 4 dedicated member folders and GitHub branches.
+                </p>
+              </div>
+
+              <a
+                href={GITHUB_REPO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl border border-border glass-surface px-4 py-2.5 text-xs font-semibold transition-all hover:border-primary/50 hover:-translate-y-0.5"
+              >
+                <GitBranch className="h-4 w-4 text-primary" />
+                Rupam852/SyncDoc
+                <ExternalLink className="h-3.5 w-3.5 text-muted-foreground" />
+              </a>
+            </div>
+
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              {TEAM_MEMBERS.map((m) => (
+                <div
+                  key={m.name}
+                  className="rounded-2xl border border-border glass-surface p-5 space-y-3 transition-all hover:border-primary/40 hover:-translate-y-1"
+                >
+                  <div className="flex items-center gap-3">
+                    <div
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold text-white shadow-xs"
+                      style={{ backgroundColor: m.color }}
+                    >
+                      {m.name
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')}
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="truncate text-sm font-semibold">{m.name}</h3>
+                      <p className="truncate text-[11px] text-primary font-medium">{m.role}</p>
+                    </div>
+                  </div>
+                  <p className="text-xs leading-relaxed text-muted-foreground">{m.summary}</p>
+                  <div className="flex items-center justify-between pt-1 font-mono text-[10px] text-muted-foreground">
+                    <span className="rounded bg-muted px-2 py-0.5">{m.module}</span>
+                    <span className="rounded bg-accent px-2 py-0.5 text-accent-foreground">
+                      branch: {m.branch}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section id="faq" className="border-t border-border/70 py-16">
+          <div className="mx-auto max-w-4xl px-4 sm:px-6 space-y-8">
+            <div className="text-center space-y-2">
+              <Badge variant="secondary" className="text-[11px]">
+                Questions & Answers
+              </Badge>
+              <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
+                Frequently Asked Questions
+              </h2>
+            </div>
+
+            <div className="space-y-3">
+              {FAQS.map((item) => (
+                <details
+                  key={item.q}
+                  className="group rounded-2xl border border-border glass-surface px-5 py-4 transition-colors open:border-primary/40"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-foreground">
+                    <span>{item.q}</span>
+                    <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-200 group-open:rotate-180" />
+                  </summary>
+                  <p className="pt-3 text-xs leading-relaxed text-muted-foreground">{item.a}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Footer */}
-      <footer id="team" className="border-t border-border bg-card py-6">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 text-xs text-muted-foreground">
-          <span>
-            SyncDoc · Infotact Solutions Internship Project
-          </span>
-          <span>
-            Built by Rupam Bairagya, Anish Das, Subhankari Mondal & Mistu Naskar
-          </span>
+      <footer className="border-t border-border/80 glass-surface py-8">
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2.5">
+            <SyncDocLogo className="h-6 w-6 rounded-md" />
+            <span>SyncDoc · Infotact Solutions Internship Project</span>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <a
+              href={GITHUB_REPO_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="hover:text-foreground transition-colors"
+            >
+              GitHub Repo
+            </a>
+            <button
+              type="button"
+              onClick={() => openLegal('terms')}
+              className="hover:text-foreground transition-colors cursor-pointer"
+            >
+              Terms & Conditions
+            </button>
+            <button
+              type="button"
+              onClick={() => openLegal('privacy')}
+              className="hover:text-foreground transition-colors cursor-pointer"
+            >
+              Privacy Policy
+            </button>
+          </div>
         </div>
       </footer>
+
+      <LegalDialog
+        open={legalOpen}
+        tab={legalTab}
+        onChangeTab={setLegalTab}
+        onClose={() => setLegalOpen(false)}
+      />
     </div>
   );
 }
