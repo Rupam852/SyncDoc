@@ -130,8 +130,8 @@ export function DocumentSidebar({
     <aside className="flex h-full w-80 shrink-0 flex-col border-r border-border glass-surface">
       {/* Brand Header */}
       <div className="flex items-center justify-between border-b border-border/70 px-4 py-4">
-        <div className="flex items-center gap-3">
-          <SyncDocLogo className="h-10 w-10 rounded-xl" />
+        <div className="group flex items-center gap-3 cursor-default">
+          <SyncDocLogo animated className="h-10 w-10" />
           <div>
             <h1 className="text-base font-bold tracking-tight">SyncDoc</h1>
             <p className="text-xs text-muted-foreground">AST + Yjs CRDT Engine</p>
