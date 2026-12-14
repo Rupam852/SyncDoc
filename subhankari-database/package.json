@@ -1,0 +1,18 @@
+{
+  "name": "subhankari-database",
+  "version": "1.0.0",
+  "description": "SyncDoc MongoDB Atlas & Hierarchical AST Mongoose Layer (Subhankari Mondal)",
+  "scripts": {
+    "seed": "tsx src/db/seed.ts"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "mongoose": "^8.12.1",
+    "uuid": "^11.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
