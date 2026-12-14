@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import {
   AlignCenter,
   AlignLeft,
@@ -34,6 +35,8 @@ interface DocsToolbarProps {
   onRedo: () => void;
   onChangeBlockStyle: (type: ASTNodeType, props?: Partial<ASTNodeProps>) => void;
   onApplyFormat: (format: InlineFormatType) => void;
+  onPrepareLink: () => string;
+  onCommitLink: (url: string, label: string) => void;
   onAlignBlock: (align: 'left' | 'center' | 'right') => void;
   onInsertBlock: (type: ASTNodeType, props?: ASTNodeProps) => void;
   onTogglePageMode: () => void;
@@ -63,12 +66,36 @@ export function DocsToolbar({
   onRedo,
   onChangeBlockStyle,
   onApplyFormat,
+  onPrepareLink,
+  onCommitLink,
   onAlignBlock,
   onInsertBlock,
   onTogglePageMode,
 }: DocsToolbarProps) {
   const styleKey = getStyleKey(activeBlock);
   const currentAlign = (activeBlock?.props?.align as 'left' | 'center' | 'right' | undefined) || 'left';
+  const [linkOpen, setLinkOpen] = useState(false);
+  const [linkText, setLinkText] = useState('');
+  const [linkUrl, setLinkUrl] = useState('https://');
+  const linkPopoverRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!linkOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (linkPopoverRef.current && !linkPopoverRef.current.contains(e.target as Node)) {
+        setLinkOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLinkOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [linkOpen]);
 
   const handleStyleSelect = (val: string) => {
     if (val === 'heading-1') return onChangeBlockStyle('heading', { level: 1 });
@@ -191,19 +218,72 @@ export function DocsToolbar({
             >
               <Code className="h-3.5 w-3.5" />
             </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={readOnly || !activeBlock}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onApplyFormat('link')}
-              title="Insert link"
-              aria-label="Insert link"
-              className="h-7 w-7 rounded-md"
-            >
-              <Link2 className="h-3.5 w-3.5" />
-            </Button>
+            <div ref={linkPopoverRef} className="relative">
+              <Button
+                type="button"
+                variant={linkOpen ? 'secondary' : 'ghost'}
+                size="icon"
+                disabled={readOnly || !activeBlock}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => {
+                  const selected = onPrepareLink();
+                  setLinkText(selected || 'link text');
+                  setLinkUrl('https://');
+                  setLinkOpen((v) => !v);
+                }}
+                title="Insert link"
+                aria-label="Insert link"
+                className="h-7 w-7 rounded-md"
+              >
+                <Link2 className="h-3.5 w-3.5" />
+              </Button>
+
+              {linkOpen && (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    onCommitLink(linkUrl.trim() || 'https://example.com', linkText.trim() || 'link');
+                    setLinkOpen(false);
+                  }}
+                  className="absolute left-0 top-9 z-50 w-72 rounded-2xl border border-border/80 bg-card/95 p-3 shadow-2xl backdrop-blur-xl space-y-2.5 animate-in fade-in-0 zoom-in-95 duration-150"
+                >
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Insert Link
+                  </div>
+                  <div className="space-y-1.5">
+                    <input
+                      type="text"
+                      value={linkText}
+                      onChange={(e) => setLinkText(e.target.value)}
+                      placeholder="Display text"
+                      className="h-8 w-full rounded-lg border border-border bg-background/70 px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                    <input
+                      type="url"
+                      autoFocus
+                      value={linkUrl}
+                      onChange={(e) => setLinkUrl(e.target.value)}
+                      placeholder="https://example.com"
+                      className="h-8 w-full rounded-lg border border-border bg-background/70 px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-1.5">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => setLinkOpen(false)}
+                      className="h-7 px-2.5 text-xs"
+                    >
+                      Cancel
+                    </Button>
+                    <Button type="submit" size="sm" className="h-7 px-3 text-xs">
+                      Apply
+                    </Button>
+                  </div>
+                </form>
+              )}
+            </div>
           </div>
 
           {/* Alignment */}

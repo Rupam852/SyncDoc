@@ -68,6 +68,7 @@ function Workspace({
   const collaboratorsMenuRef = useRef<HTMLDivElement | null>(null);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
   const activeEditorRef = useRef<HTMLElement | null>(null);
+  const savedLinkRangeRef = useRef<Range | null>(null);
   const [pageMode, setPageMode] = useState<'pages' | 'pageless'>('pages');
   const [switchingDoc, setSwitchingDoc] = useState(false);
   const switchTimerRef = useRef<number | null>(null);
@@ -389,30 +390,75 @@ function Workspace({
         codeEl.textContent = selectedText;
         range.deleteContents();
         range.insertNode(codeEl);
-        range.setStartAfter(codeEl);
+        const space = document.createTextNode(' ');
+        codeEl.after(space);
+        range.setStartAfter(space);
         range.collapse(true);
         sel.removeAllRanges();
         sel.addRange(range);
         updateBlockContent(activeBlock.id, richElementToMarkdown(el));
         return;
       }
+    },
+    [activeBlock, isReadOnly, updateBlockContent]
+  );
 
-      if (format === 'link') {
-        const url = window.prompt('Enter link URL:', 'https://') || 'https://example.com';
-        const aEl = document.createElement('a');
-        aEl.href = url;
-        aEl.target = '_blank';
-        aEl.rel = 'noopener noreferrer';
-        aEl.className = 'text-primary underline underline-offset-2';
-        aEl.textContent = selectedText;
+  const handlePrepareLink = useCallback((): string => {
+    const el = activeEditorRef.current;
+    const sel = window.getSelection();
+    if (el && sel && sel.rangeCount > 0 && el.contains(sel.anchorNode)) {
+      const range = sel.getRangeAt(0).cloneRange();
+      savedLinkRangeRef.current = range;
+      return range.toString();
+    }
+    savedLinkRangeRef.current = null;
+    return '';
+  }, []);
+
+  const handleCommitLink = useCallback(
+    (url: string, label: string) => {
+      if (!activeBlock || isReadOnly) return;
+      const el =
+        activeEditorRef.current ||
+        document.querySelector<HTMLElement>(`[data-block-id="${activeBlock.id}"]`);
+      if (!el) return;
+
+      if (el instanceof HTMLTextAreaElement) {
+        const content = activeBlock.content || '';
+        const start = el.selectionStart || 0;
+        const end = el.selectionEnd || 0;
+        updateBlockContent(
+          activeBlock.id,
+          `${content.slice(0, start)}[${label}](${url})${content.slice(end)}`
+        );
+        return;
+      }
+
+      el.focus();
+      const sel = window.getSelection();
+      const range = savedLinkRangeRef.current;
+      const aEl = document.createElement('a');
+      aEl.href = url;
+      aEl.target = '_blank';
+      aEl.rel = 'noopener noreferrer';
+      aEl.className = 'text-primary underline underline-offset-2';
+      aEl.textContent = label;
+
+      if (range && el.contains(range.startContainer)) {
         range.deleteContents();
         range.insertNode(aEl);
-        range.setStartAfter(aEl);
+        const space = document.createTextNode(' ');
+        aEl.after(space);
+        range.setStartAfter(space);
         range.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(range);
-        updateBlockContent(activeBlock.id, richElementToMarkdown(el));
+        sel?.removeAllRanges();
+        sel?.addRange(range);
+      } else {
+        el.appendChild(aEl);
+        el.appendChild(document.createTextNode(' '));
       }
+      savedLinkRangeRef.current = null;
+      updateBlockContent(activeBlock.id, richElementToMarkdown(el));
     },
     [activeBlock, isReadOnly, updateBlockContent]
   );
@@ -661,6 +707,8 @@ function Workspace({
               });
             }}
             onApplyFormat={handleApplyFormat}
+            onPrepareLink={handlePrepareLink}
+            onCommitLink={handleCommitLink}
             onAlignBlock={(align) => {
               if (!activeBlock) return;
               updateBlockProps(activeBlock.id, { align });
