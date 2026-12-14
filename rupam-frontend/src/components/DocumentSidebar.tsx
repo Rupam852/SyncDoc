@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FilePlus2, FileText, Search, Trash2, Users } from 'lucide-react';
+import { FilePlus2, FileText, LogOut, Search, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { CollaboratorIdentity, DocumentSummary } from '@/types/ast';
 import { Button } from '@/components/ui/button';
@@ -13,15 +13,8 @@ interface DocumentSidebarProps {
   onSelectDoc: (id: string) => void;
   onCreateDoc: (title: string) => void;
   onDeleteDoc: (id: string) => void;
-  onChangeIdentity: (identity: CollaboratorIdentity) => void;
+  onLogout: () => void;
 }
-
-const TEAM_PRESETS: CollaboratorIdentity[] = [
-  { id: 'rupam', name: 'Rupam Bairagya', color: '#4f46e5' },
-  { id: 'anish', name: 'Anish Das', color: '#0ea5e9' },
-  { id: 'subhankari', name: 'Subhankari Mondal', color: '#10b981' },
-  { id: 'mistu', name: 'Mistu Naskar', color: '#f59e0b' },
-];
 
 export function DocumentSidebar({
   documents,
@@ -31,7 +24,7 @@ export function DocumentSidebar({
   onSelectDoc,
   onCreateDoc,
   onDeleteDoc,
-  onChangeIdentity,
+  onLogout,
 }: DocumentSidebarProps) {
   const [search, setSearch] = useState('');
   const [newTitle, setNewTitle] = useState('');
@@ -46,6 +39,13 @@ export function DocumentSidebar({
     onCreateDoc(title);
     setNewTitle('');
   };
+
+  const initials = identity.name
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase();
 
   return (
     <aside className="flex h-full w-72 shrink-0 flex-col border-r border-border bg-card">
@@ -138,30 +138,34 @@ export function DocumentSidebar({
         )}
       </div>
 
-      {/* Active Collaborator Identity Switcher */}
-      <div className="border-t border-border bg-muted/30 p-3 space-y-2">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <Users className="h-3.5 w-3.5" />
-          Active Identity
+      {/* Logged-in Collaborator Profile & Sign Out */}
+      <div className="border-t border-border bg-muted/30 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <div
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white shadow-xs"
+              style={{ backgroundColor: identity.color }}
+            >
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <div className="truncate text-xs font-semibold text-foreground">{identity.name}</div>
+              <div className="truncate text-[10px] text-muted-foreground">
+                {identity.email || 'Active Collaborator'}
+              </div>
+            </div>
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={onLogout}
+            title="Sign out"
+            aria-label="Sign out"
+            className="h-8 w-8 shrink-0 text-muted-foreground hover:text-destructive"
+          >
+            <LogOut className="h-4 w-4" />
+          </Button>
         </div>
-        <select
-          aria-label="Select collaborator identity"
-          value={identity.id}
-          onChange={(e) => {
-            const found = TEAM_PRESETS.find((p) => p.id === e.target.value);
-            if (found) onChangeIdentity(found);
-          }}
-          className="w-full rounded-lg border border-input bg-card px-2.5 py-1.5 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-        >
-          {TEAM_PRESETS.map((member) => (
-            <option key={member.id} value={member.id}>
-              {member.name}
-            </option>
-          ))}
-        </select>
-        <p className="text-[10px] text-muted-foreground leading-snug">
-          Open a second browser tab & pick another teammate to test live CRDT sync!
-        </p>
       </div>
     </aside>
   );

@@ -63,5 +63,6 @@ export interface BlockLock {
 export interface CollaboratorIdentity {
   id: string;
   name: string;
+  email?: string;
   color: string;
 }

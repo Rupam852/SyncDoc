@@ -4,6 +4,7 @@ import {
   Code2,
   Heading2,
   Info,
+  Loader2,
   Menu,
   Moon,
   PanelRight,
@@ -18,27 +19,32 @@ import { useSyncDoc } from '@/hooks/useSyncDoc';
 import { DocumentSidebar } from '@/components/DocumentSidebar';
 import { BlockItem } from '@/components/BlockItem';
 import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
+import { LandingPage } from '@/pages/LandingPage';
+import { AuthPage } from '@/pages/AuthPage';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
 const API_BASE = import.meta.env.VITE_API_URL || '';
+const TOKEN_KEY = 'syncdoc_token';
 
-export function App() {
+type ViewMode = 'landing' | 'login' | 'signup' | 'workspace';
+
+function Workspace({
+  identity,
+  darkMode,
+  onToggleDarkMode,
+  onLogout,
+}: {
+  identity: CollaboratorIdentity;
+  darkMode: boolean;
+  onToggleDarkMode: () => void;
+  onLogout: () => void;
+}) {
   const [documents, setDocuments] = useState<DocumentSummary[]>([]);
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
   const [loadingDocs, setLoadingDocs] = useState(true);
-  const [darkMode, setDarkMode] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
-  const [identity, setIdentity] = useState<CollaboratorIdentity>({
-    id: 'rupam',
-    name: 'Rupam Bairagya',
-    color: '#4f46e5',
-  });
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
-  }, [darkMode]);
 
   const fetchDocuments = useCallback(async () => {
     try {
@@ -153,7 +159,7 @@ export function App() {
           onSelectDoc={setActiveDocId}
           onCreateDoc={handleCreateDoc}
           onDeleteDoc={handleDeleteDoc}
-          onChangeIdentity={setIdentity}
+          onLogout={onLogout}
         />
       )}
 
@@ -211,7 +217,7 @@ export function App() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setDarkMode((d) => !d)}
+              onClick={onToggleDarkMode}
               aria-label="Toggle theme"
               title="Toggle light/dark theme"
             >
@@ -323,6 +329,96 @@ export function App() {
         onClose={() => setInspectorOpen(false)}
       />
     </div>
+  );
+}
+
+export function App() {
+  const [darkMode, setDarkMode] = useState(false);
+  const [view, setView] = useState<ViewMode>('landing');
+  const [identity, setIdentity] = useState<CollaboratorIdentity | null>(null);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+  }, [darkMode]);
+
+  // Restore session if JWT exists in localStorage
+  useEffect(() => {
+    const token = localStorage.getItem(TOKEN_KEY);
+    if (!token) {
+      setCheckingAuth(false);
+      return;
+    }
+
+    fetch(`${API_BASE}/api/auth/me`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Session expired');
+        const data = (await res.json()) as { user: CollaboratorIdentity };
+        setIdentity(data.user);
+        setView('workspace');
+      })
+      .catch(() => {
+        localStorage.removeItem(TOKEN_KEY);
+      })
+      .finally(() => {
+        setCheckingAuth(false);
+      });
+  }, []);
+
+  const handleAuthSuccess = (user: CollaboratorIdentity, token: string) => {
+    localStorage.setItem(TOKEN_KEY, token);
+    setIdentity(user);
+    setView('workspace');
+  };
+
+  const handleLogout = () => {
+    localStorage.removeItem(TOKEN_KEY);
+    setIdentity(null);
+    setView('landing');
+  };
+
+  if (checkingAuth) {
+    return (
+      <div className="flex h-screen w-screen items-center justify-center bg-background text-foreground">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin text-primary" />
+          Loading SyncDoc...
+        </div>
+      </div>
+    );
+  }
+
+  if (view === 'workspace' && identity) {
+    return (
+      <Workspace
+        identity={identity}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
+        onLogout={handleLogout}
+      />
+    );
+  }
+
+  if (view === 'login' || view === 'signup') {
+    return (
+      <AuthPage
+        initialMode={view}
+        darkMode={darkMode}
+        onToggleDarkMode={() => setDarkMode((d) => !d)}
+        onBackHome={() => setView('landing')}
+        onAuthSuccess={handleAuthSuccess}
+      />
+    );
+  }
+
+  return (
+    <LandingPage
+      darkMode={darkMode}
+      onToggleDarkMode={() => setDarkMode((d) => !d)}
+      onNavigateAuth={(mode) => setView(mode)}
+    />
   );
 }
 
