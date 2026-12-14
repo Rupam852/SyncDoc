@@ -303,29 +303,7 @@ export const BlockItem = React.memo(function BlockItem({
       }
     }
 
-    // Google Docs-style inline markdown shortcuts
-    // Google Docs-style Enter in lists & headings
-    if (e.key === 'Enter' && !e.shiftKey && !readOnly && !isLockedByOther) {
-      if (node.type === 'list') {
-        e.preventDefault();
-        if (!node.content.trim()) {
-          onChangeType(node.id, 'paragraph');
-        } else {
-          onInsertAfter(node.id, 'list', {
-            listType: (node.props?.listType as 'bullet' | 'ordered' | 'check') || 'bullet',
-            checked: false,
-          });
-        }
-        return;
-      }
-      if (node.type === 'heading') {
-        e.preventDefault();
-        onInsertAfter(node.id, 'paragraph');
-        return;
-      }
-    }
-
-    // Backspace on an empty block removes it cleanly (when siblings exist)
+    // Backspace on an empty code block removes it cleanly (when siblings exist)
     if (
       e.key === 'Backspace' &&
       !node.content &&
@@ -335,25 +313,6 @@ export const BlockItem = React.memo(function BlockItem({
     ) {
       e.preventDefault();
       onDelete(node.id);
-      return;
-    }
-
-    if ((e.ctrlKey || e.metaKey) && !readOnly && !isLockedByOther) {
-      const key = e.key.toLowerCase();
-      if (key === 'b' || key === 'i') {
-        e.preventDefault();
-        const el = e.currentTarget;
-        const start = el.selectionStart || 0;
-        const end = el.selectionEnd || 0;
-        const marker = key === 'b' ? '**' : '*';
-        const selected = node.content.slice(start, end) || (key === 'b' ? 'bold' : 'italic');
-        const next = `${node.content.slice(0, start)}${marker}${selected}${marker}${node.content.slice(end)}`;
-        onUpdateContent(node.id, next);
-        requestAnimationFrame(() => {
-          el.focus();
-          el.setSelectionRange(start + marker.length, start + marker.length + selected.length);
-        });
-      }
     }
   };
 

@@ -338,6 +338,26 @@ function Workspace({
     activeEditorRef.current = null;
     setActiveFormats({ bold: false, italic: false, strikeThrough: false, code: false, link: false });
   }, [activeDocId]);
+
+  // Bind Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z inside the document editor to Yjs UndoManager
+  useEffect(() => {
+    if (!activeDocId || isReadOnly || isPausedPrivate) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'SELECT')) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if (key === 'y' || (key === 'z' && e.shiftKey)) {
+        e.preventDefault();
+        redo();
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [activeDocId, isReadOnly, isPausedPrivate, undo, redo]);
   const handleFocusBlock = useCallback(
     (blockId: string, editorEl?: HTMLElement | null) => {
       setActiveBlockId(blockId);
@@ -521,6 +541,30 @@ function Workspace({
       }, 30);
     },
     [insertBlockAfter]
+  );
+
+  const handleDeleteBlock = useCallback(
+    (blockId: string) => {
+      const idx = blocks.findIndex((b) => b.id === blockId);
+      const prevBlockId = idx > 0 ? blocks[idx - 1].id : null;
+      deleteBlock(blockId);
+      if (prevBlockId) {
+        setTimeout(() => {
+          const el = document.querySelector<HTMLElement>(`[data-block-id="${prevBlockId}"]`);
+          if (!el) return;
+          el.focus();
+          if (el.isContentEditable) {
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            range.collapse(false);
+            const sel = window.getSelection();
+            sel?.removeAllRanges();
+            sel?.addRange(range);
+          }
+        }, 25);
+      }
+    },
+    [blocks, deleteBlock]
   );
 
   const handleQuickInsert = (type: ASTNodeType, props?: ASTNodeProps) => {
@@ -879,7 +923,7 @@ function Workspace({
                         onChangeType={changeBlockType}
                         onInsertAfter={handleInsertAfter}
                         onAddChild={(parentId) => addChildBlock(parentId, 'list')}
-                        onDelete={deleteBlock}
+                        onDelete={handleDeleteBlock}
                         onMove={moveBlock}
                         onFocusBlock={handleFocusBlock}
                         onBlurBlock={handleBlurBlock}

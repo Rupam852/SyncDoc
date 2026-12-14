@@ -38,6 +38,9 @@ export function markdownToRichHtml(md: string): string {
       `<a href="${sanitizeHref(url)}" target="_blank" rel="noopener noreferrer" class="text-primary underline underline-offset-2">${label}</a>`
   );
 
+  // Bold + Italic: ***text***
+  html = html.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+
   // Bold: **text**
   html = html.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
 
