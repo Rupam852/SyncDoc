@@ -151,14 +151,23 @@ export function LandingPage({
     setLegalOpen(true);
   };
 
+  const scrollToSection = (id: string) => {
+    document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
     <div className="min-h-screen text-foreground flex flex-col scroll-smooth">
       {/* Floating Glass Material 3 Navbar */}
       <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
         <header className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border border-border/80 glass-surface px-4 sm:px-5">
-          <a
-            href="#"
-            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl"
+          <button
+            type="button"
+            onClick={scrollToTop}
+            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl cursor-pointer text-left"
           >
             <SyncDocLogo className="h-9 w-9" />
             <div className="flex items-center gap-2">
@@ -167,34 +176,38 @@ export function LandingPage({
                 AST + CRDT
               </span>
             </div>
-          </a>
+          </button>
 
-          {/* Center Navigation Links */}
+          {/* Center Navigation Links (clean URL, no #hash) */}
           <nav aria-label="Primary" className="hidden md:flex items-center gap-1">
-            <a
-              href="#features"
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            <button
+              type="button"
+              onClick={() => scrollToSection('features')}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer"
             >
               Features
-            </a>
-            <a
-              href="#architecture"
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('architecture')}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer"
             >
               Architecture
-            </a>
-            <a
-              href="#team"
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('team')}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer"
             >
               Team
-            </a>
-            <a
-              href="#faq"
-              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground"
+            </button>
+            <button
+              type="button"
+              onClick={() => scrollToSection('faq')}
+              className="rounded-lg px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted/70 hover:text-foreground cursor-pointer"
             >
               FAQ
-            </a>
+            </button>
           </nav>
 
           {/* Right Actions */}
