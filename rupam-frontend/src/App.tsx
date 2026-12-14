@@ -394,7 +394,7 @@ function Workspace({
 
   const handleApplyFormat = useCallback(
     (format: InlineFormatType) => {
-      if (!activeBlock || isReadOnly) return;
+      if (!activeBlock || isReadOnly || activeBlock.type === 'code') return;
       const el =
         activeEditorRef.current ||
         document.querySelector<HTMLElement>(`[data-block-id="${activeBlock.id}"]`);

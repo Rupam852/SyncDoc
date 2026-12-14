@@ -84,6 +84,8 @@ export function DocsToolbar({
 }: DocsToolbarProps) {
   const styleKey = getStyleKey(activeBlock);
   const currentAlign = (activeBlock?.props?.align as 'left' | 'center' | 'right' | undefined) || 'left';
+  const isCodeBlock = activeBlock?.type === 'code';
+  const disableInlineFormat = readOnly || !activeBlock || isCodeBlock;
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkText, setLinkText] = useState('');
   const [linkUrl, setLinkUrl] = useState('https://');
@@ -187,10 +189,10 @@ export function DocsToolbar({
               type="button"
               variant={activeFormats.bold ? 'secondary' : 'ghost'}
               size="icon"
-              disabled={readOnly || !activeBlock}
+              disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('bold')}
-              title="Bold (Ctrl+B)"
+              title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Bold (Ctrl+B)'}
               aria-label="Bold"
               aria-pressed={activeFormats.bold}
               className="h-7 w-7 rounded-md"
@@ -201,10 +203,10 @@ export function DocsToolbar({
               type="button"
               variant={activeFormats.italic ? 'secondary' : 'ghost'}
               size="icon"
-              disabled={readOnly || !activeBlock}
+              disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('italic')}
-              title="Italic (Ctrl+I)"
+              title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Italic (Ctrl+I)'}
               aria-label="Italic"
               aria-pressed={activeFormats.italic}
               className="h-7 w-7 rounded-md"
@@ -215,10 +217,10 @@ export function DocsToolbar({
               type="button"
               variant={activeFormats.strikeThrough ? 'secondary' : 'ghost'}
               size="icon"
-              disabled={readOnly || !activeBlock}
+              disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('strikeThrough')}
-              title="Strikethrough"
+              title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Strikethrough'}
               aria-label="Strikethrough"
               aria-pressed={activeFormats.strikeThrough}
               className="h-7 w-7 rounded-md"
@@ -229,10 +231,10 @@ export function DocsToolbar({
               type="button"
               variant={activeFormats.code ? 'secondary' : 'ghost'}
               size="icon"
-              disabled={readOnly || !activeBlock}
+              disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => onApplyFormat('code')}
-              title="Inline code"
+              title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Inline code'}
               aria-label="Inline code"
               aria-pressed={activeFormats.code}
               className="h-7 w-7 rounded-md"
@@ -244,7 +246,7 @@ export function DocsToolbar({
                 type="button"
                 variant={linkOpen || activeFormats.link ? 'secondary' : 'ghost'}
                 size="icon"
-                disabled={readOnly || !activeBlock}
+                disabled={disableInlineFormat}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => {
                   const selected = onPrepareLink();
