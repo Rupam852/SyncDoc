@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import {
+  Check,
   FilePlus2,
   FileText,
   Globe,
   Lock,
   LogOut,
+  Pencil,
   Search,
   Trash2,
   X,
@@ -23,6 +25,7 @@ interface DocumentSidebarProps {
   onSelectDoc: (id: string) => void;
   onCreateDoc: (title: string, visibility: 'private' | 'shared') => void;
   onDeleteDoc: (id: string) => void;
+  onRenameDoc: (id: string, title: string) => void;
   onToggleVisibility: (id: string, nextVisibility: 'private' | 'shared') => void;
   onLogout: () => void;
 }
@@ -47,6 +50,7 @@ export function DocumentSidebar({
   onSelectDoc,
   onCreateDoc,
   onDeleteDoc,
+  onRenameDoc,
   onToggleVisibility,
   onLogout,
 }: DocumentSidebarProps) {
@@ -55,6 +59,8 @@ export function DocumentSidebar({
   const [newVisibility, setNewVisibility] = useState<'private' | 'shared'>('shared');
   const [filter, setFilter] = useState<DocFilter>('all');
   const [avatarFailed, setAvatarFailed] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState('');
 
   const myCount = documents.filter(
     (d) => d.ownerId === identity.id || d.createdBy === identity.name
@@ -252,50 +258,99 @@ export function DocumentSidebar({
                     {isPrivate ? <Lock className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
                   </div>
 
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold leading-tight">
-                      {doc.title}
-                    </div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground truncate">
-                      <span>{doc.blockCount} blocks</span>
-                      <span>·</span>
-                      <span>{isOwner ? 'You' : doc.createdBy}</span>
-                      <span>·</span>
-                      <span>{formatRelativeTime(doc.updatedAt)}</span>
-                    </div>
+                  <div className="min-w-0 flex-1">
+                    {editingId === doc._id ? (
+                      <div
+                        className="flex items-center gap-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <Input
+                          autoFocus
+                          value={editingTitle}
+                          onChange={(e) => setEditingTitle(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') {
+                              onRenameDoc(doc._id, editingTitle);
+                              setEditingId(null);
+                            } else if (e.key === 'Escape') {
+                              setEditingId(null);
+                            }
+                          }}
+                          className="h-6 px-1.5 text-xs"
+                        />
+                        <button
+                          type="button"
+                          title="Save name"
+                          onClick={() => {
+                            onRenameDoc(doc._id, editingTitle);
+                            setEditingId(null);
+                          }}
+                          className="rounded p-1 text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
+                        >
+                          <Check className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="truncate text-xs font-semibold leading-tight">
+                          {doc.title}
+                        </div>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground truncate">
+                          <span>{doc.blockCount} blocks</span>
+                          <span>·</span>
+                          <span>{isOwner ? 'You' : doc.createdBy}</span>
+                          <span>·</span>
+                          <span>{formatRelativeTime(doc.updatedAt)}</span>
+                        </div>
+                      </>
+                    )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                  {isOwner && (
+                {editingId !== doc._id && (
+                  <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                     <button
                       type="button"
-                      title={isPrivate ? 'Make Shared' : 'Make Private'}
+                      title="Rename document"
                       onClick={(e) => {
                         e.stopPropagation();
-                        onToggleVisibility(doc._id, isPrivate ? 'shared' : 'private');
+                        setEditingId(doc._id);
+                        setEditingTitle(doc.title);
                       }}
                       className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
                     >
-                      {isPrivate ? (
-                        <Globe className="h-3.5 w-3.5" />
-                      ) : (
-                        <Lock className="h-3.5 w-3.5" />
-                      )}
+                      <Pencil className="h-3.5 w-3.5" />
                     </button>
-                  )}
-                  <button
-                    type="button"
-                    title="Delete document"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      onDeleteDoc(doc._id);
-                    }}
-                    className="rounded-md p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        title={isPrivate ? 'Make Shared' : 'Make Private'}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onToggleVisibility(doc._id, isPrivate ? 'shared' : 'private');
+                        }}
+                        className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
+                      >
+                        {isPrivate ? (
+                          <Globe className="h-3.5 w-3.5" />
+                        ) : (
+                          <Lock className="h-3.5 w-3.5" />
+                        )}
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      title="Delete document"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDeleteDoc(doc._id);
+                      }}
+                      className="rounded-md p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
               </div>
             );
           })

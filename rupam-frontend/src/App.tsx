@@ -151,6 +151,33 @@ function Workspace({
     updateCursor,
   } = useSyncDoc(activeDocId, identity);
 
+  // Keep sidebar title in sync with live Yjs document title
+  useEffect(() => {
+    if (!activeDocId || !synced) return;
+    const displayTitle = title.trim() || 'Untitled Document';
+    setDocuments((prev) =>
+      prev.map((d) => (d._id === activeDocId && d.title !== displayTitle ? { ...d, title: displayTitle } : d))
+    );
+  }, [activeDocId, synced, title]);
+
+  const handleRenameDoc = async (id: string, nextTitle: string) => {
+    const clean = nextTitle.trim() || 'Untitled Document';
+    if (id === activeDocId) {
+      updateTitle(clean);
+    }
+    try {
+      const res = await fetch(`${API_BASE}/api/documents/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ title: clean }),
+      });
+      if (!res.ok) return;
+      setDocuments((prev) => prev.map((d) => (d._id === id ? { ...d, title: clean } : d)));
+    } catch (err) {
+      console.error('Rename failed:', err);
+    }
+  };
+
   const handleFocusBlock = useCallback(
     (blockId: string) => {
       acquireLock(blockId);
@@ -184,6 +211,7 @@ function Workspace({
           onSelectDoc={setActiveDocId}
           onCreateDoc={handleCreateDoc}
           onDeleteDoc={handleDeleteDoc}
+          onRenameDoc={handleRenameDoc}
           onToggleVisibility={handleToggleVisibility}
           onLogout={onLogout}
         />

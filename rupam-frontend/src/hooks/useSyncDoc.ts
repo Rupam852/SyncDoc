@@ -153,7 +153,8 @@ export function useSyncDoc(docId: string | null, user: CollaboratorIdentity) {
     const yMeta = ydoc.getMap<unknown>('meta');
     const yBlocks = ydoc.getArray<Y.Map<unknown>>('blocks');
 
-    setTitle(String(yMeta.get('title') || 'Untitled Document'));
+    const rawTitle = yMeta.get('title');
+    setTitle(typeof rawTitle === 'string' ? rawTitle : 'Untitled Document');
     setIcon(String(yMeta.get('icon') || '📄'));
 
     const parsed: ASTNode[] = [];
