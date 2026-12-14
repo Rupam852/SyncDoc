@@ -434,7 +434,12 @@ export function ShareModal({
               No one has joined with this share code yet.
             </div>
           ) : (
-            <div className="space-y-2">
+            <div
+              className={cn(
+                'space-y-2',
+                sharedWith.length > 1 && 'max-h-[58px] overflow-y-auto pr-0.5'
+              )}
+            >
               {sharedWith.map((u) => (
                 <div
                   key={u.userId}
@@ -507,7 +512,12 @@ export function ShareModal({
             <div className="text-xs font-semibold uppercase tracking-wider text-destructive">
               Blocked Users ({blockedUsers.length})
             </div>
-            <div className="space-y-1.5">
+            <div
+              className={cn(
+                'space-y-1.5',
+                blockedUsers.length > 1 && 'max-h-[58px] overflow-y-auto pr-0.5'
+              )}
+            >
               {blockedUsers.map((b) => (
                 <div
                   key={b.userId}
