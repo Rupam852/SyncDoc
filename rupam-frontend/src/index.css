@@ -239,15 +239,72 @@ dialog[open] {
   animation: softFade 320ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+@keyframes sdBackFloat {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-1.2px, -1.2px);
+  }
+}
+
+@keyframes sdFrontFloat {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(1.2px, 1.2px);
+  }
+}
+
+@keyframes sdLineSync {
+  0% {
+    stroke-dashoffset: 18;
+    opacity: 0.35;
+  }
+  35%,
+  75% {
+    stroke-dashoffset: 0;
+    opacity: 1;
+  }
+  100% {
+    stroke-dashoffset: -18;
+    opacity: 0.35;
+  }
+}
+
+.animate-sd-back {
+  animation: sdBackFloat 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-sd-front {
+  animation: sdFrontFloat 3.6s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-sd-line {
+  stroke-dasharray: 18;
+  animation: sdLineSync 2.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   dialog[open],
   dialog::backdrop,
   .animate-glass-pop,
   .animate-progress-fill,
-  .animate-fade-up {
+  .animate-fade-up,
+  .animate-sd-back,
+  .animate-sd-front,
+  .animate-sd-line {
     animation: none !important;
     transition: none !important;
     opacity: 1 !important;
     transform: none !important;
+    stroke-dashoffset: 0 !important;
   }
 }

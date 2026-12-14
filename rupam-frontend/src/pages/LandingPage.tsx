@@ -167,9 +167,9 @@ export function LandingPage({
           <button
             type="button"
             onClick={scrollToTop}
-            className="flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl cursor-pointer text-left"
+            className="group flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl cursor-pointer text-left"
           >
-            <SyncDocLogo className="h-9 w-9" />
+            <SyncDocLogo animated className="h-9 w-9" />
             <div className="flex items-center gap-2">
               <span className="text-base font-bold tracking-tight">SyncDoc</span>
               <span className="hidden sm:inline-block rounded-full border border-primary/20 bg-accent/80 px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground">
