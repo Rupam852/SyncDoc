@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   CheckSquare,
   Code2,
+  FileText,
   Heading2,
   Info,
   Loader2,
@@ -81,7 +82,7 @@ function Workspace({
         headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({
           title: docTitle,
-          icon: visibility === 'private' ? '🔒' : '📝',
+          icon: '📄',
           createdBy: identity.name,
           visibility,
         }),
@@ -313,8 +314,10 @@ function Workspace({
           ) : (
             <div className="mx-auto max-w-3xl space-y-6 pb-24">
               {/* Document Title */}
-              <div className="flex items-center gap-3 border-b border-border pb-4">
-                <span className="text-3xl select-none">{icon}</span>
+              <div className="flex items-center gap-3.5 border-b border-border pb-4">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-xs">
+                  <FileText className="h-5 w-5" />
+                </div>
                 <input
                   type="text"
                   value={title}
