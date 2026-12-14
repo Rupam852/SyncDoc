@@ -274,10 +274,17 @@ export function useSyncDoc(
     });
 
     socket.on('sharing-paused', (payload: { docId: string; ownerName: string; ownerEmail: string }) => {
+      if (payload.docId === docId) {
+        setPresence([]);
+        setLocks([]);
+      }
       callbacksRef.current?.onSharingPaused?.(payload.docId, payload.ownerName, payload.ownerEmail);
     });
 
     socket.on('sharing-resumed', (payload: { docId: string }) => {
+      if (payload.docId === docId) {
+        socket.emit('join-document', { docId, user });
+      }
       callbacksRef.current?.onSharingResumed?.(payload.docId);
     });
 
