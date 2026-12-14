@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
+import { io } from 'socket.io-client';
 import {
+  AlertCircle,
   CheckSquare,
   Code2,
+  Eye,
   FileText,
   Heading2,
   Info,
@@ -10,6 +13,7 @@ import {
   PanelRight,
   Plus,
   Quote,
+  Share2,
   Sun,
   Wifi,
   WifiOff,
@@ -22,6 +26,8 @@ import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
 import { SignOutDialog } from '@/components/SignOutDialog';
 import { SignInOverlay } from '@/components/SignInOverlay';
 import { DesktopOnlyGate } from '@/components/DesktopOnlyGate';
+import { ShareModal } from '@/components/ShareModal';
+import { JoinShareModal } from '@/components/JoinShareModal';
 import { EditorCanvasSkeleton, WorkspaceSkeleton } from '@/components/WorkspaceSkeleton';
 import { LandingPage } from '@/pages/LandingPage';
 import { AuthPage } from '@/pages/AuthPage';
@@ -51,6 +57,9 @@ function Workspace({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [shareModalDoc, setShareModalDoc] = useState<DocumentSummary | null>(null);
+  const [joinModalOpen, setJoinModalOpen] = useState(false);
+  const [accessNotice, setAccessNotice] = useState<string | null>(null);
 
   const getAuthHeaders = useCallback((): Record<string, string> => {
     const token = localStorage.getItem(TOKEN_KEY);
@@ -80,7 +89,22 @@ function Workspace({
     void fetchDocuments();
   }, [fetchDocuments]);
 
-  const handleCreateDoc = async (docTitle: string, visibility: 'private' | 'shared') => {
+  // Background user-room socket so sidebar refreshes live even when idle or viewing another doc
+  useEffect(() => {
+    const wsUrl = import.meta.env.VITE_WS_URL || '';
+    const userSock = io(wsUrl || undefined, { transports: ['websocket', 'polling'] });
+    userSock.on('connect', () => {
+      userSock.emit('register-user', { userId: identity.id });
+    });
+    userSock.on('documents-changed', () => {
+      void fetchDocuments();
+    });
+    return () => {
+      userSock.disconnect();
+    };
+  }, [identity.id, fetchDocuments]);
+
+  const handleCreateDoc = async (docTitle: string) => {
     try {
       const res = await fetch(`${API_BASE}/api/documents`, {
         method: 'POST',
@@ -89,7 +113,6 @@ function Workspace({
           title: docTitle,
           icon: '📄',
           createdBy: identity.name,
-          visibility,
         }),
       });
       if (!res.ok) return;
@@ -98,20 +121,6 @@ function Workspace({
       setActiveDocId(data.document._id);
     } catch (err) {
       console.error('Create doc failed:', err);
-    }
-  };
-
-  const handleToggleVisibility = async (id: string, nextVisibility: 'private' | 'shared') => {
-    try {
-      const res = await fetch(`${API_BASE}/api/documents/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-        body: JSON.stringify({ visibility: nextVisibility }),
-      });
-      if (!res.ok) return;
-      await fetchDocuments();
-    } catch (err) {
-      console.error('Toggle visibility failed:', err);
     }
   };
 
@@ -134,9 +143,13 @@ function Workspace({
     }
   };
 
+  const activeDoc = documents.find((d) => d._id === activeDocId) || null;
+  const myRole = activeDoc?.myRole || 'owner';
+  const isOwner = myRole === 'owner' || activeDoc?.ownerId === identity.id;
+  const isReadOnly = myRole === 'read';
+
   const {
     title,
-    icon,
     blocks,
     connected,
     synced,
@@ -155,7 +168,33 @@ function Workspace({
     acquireLock,
     releaseLock,
     updateCursor,
-  } = useSyncDoc(activeDocId, identity);
+  } = useSyncDoc(activeDocId, identity, {
+    onAccessUpdated: (updatedDocId, nextRole) => {
+      setDocuments((prev) =>
+        prev.map((d) => (d._id === updatedDocId ? { ...d, myRole: nextRole } : d))
+      );
+      setAccessNotice(
+        `Your access on this document was updated to "${
+          nextRole === 'read' ? 'Read Only' : nextRole === 'write' ? 'Read & Write' : 'Full Access'
+        }".`
+      );
+      setTimeout(() => setAccessNotice(null), 4500);
+    },
+    onAccessRevoked: (revokedDocId, reason) => {
+      setDocuments((prev) => {
+        const next = prev.filter((d) => d._id !== revokedDocId);
+        if (activeDocId === revokedDocId) {
+          setActiveDocId(next[0]?._id || null);
+        }
+        return next;
+      });
+      setAccessNotice(reason || 'Your access to this document was revoked.');
+      setTimeout(() => setAccessNotice(null), 5000);
+    },
+    onDocumentsChanged: () => {
+      void fetchDocuments();
+    },
+  });
 
   // Keep sidebar title in sync with live Yjs document title
   useEffect(() => {
@@ -218,7 +257,8 @@ function Workspace({
           onCreateDoc={handleCreateDoc}
           onDeleteDoc={handleDeleteDoc}
           onRenameDoc={handleRenameDoc}
-          onToggleVisibility={handleToggleVisibility}
+          onOpenShareModal={(doc) => setShareModalDoc(doc)}
+          onOpenJoinModal={() => setJoinModalOpen(true)}
           onLogout={() => setSignOutConfirmOpen(true)}
         />
       )}
@@ -252,10 +292,28 @@ function Workspace({
             <span className="hidden md:inline text-xs text-muted-foreground">
               {blocks.length} root AST {blocks.length === 1 ? 'block' : 'blocks'}
             </span>
+
+            {isReadOnly && (
+              <Badge variant="secondary" className="text-[11px]">
+                <Eye className="h-3 w-3" />
+                Read Only
+              </Badge>
+            )}
           </div>
 
           {/* Collaborator Avatars + Toolbar */}
           <div className="flex items-center gap-2">
+            {activeDoc && isOwner && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShareModalDoc(activeDoc)}
+                className="h-8 rounded-lg bg-card/70 text-xs"
+              >
+                <Share2 className="h-3.5 w-3.5 text-primary" />
+                <span className="hidden sm:inline">Share</span>
+              </Button>
+            )}
             <div className="hidden sm:flex items-center -space-x-1.5 mr-2">
               {presence.slice(0, 5).map((u) =>
                 u.avatarUrl ? (
@@ -306,6 +364,14 @@ function Workspace({
           </div>
         </header>
 
+        {/* Live Access Notification Banner */}
+        {accessNotice && (
+          <div className="mx-4 mt-3 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs text-amber-700 dark:text-amber-300">
+            <AlertCircle className="h-4 w-4 shrink-0" />
+            <span>{accessNotice}</span>
+          </div>
+        )}
+
         {/* Main Scrollable Document Canvas */}
         <main className="flex-1 overflow-y-auto px-4 py-8 sm:px-8">
           {!activeDocId ? (
@@ -332,6 +398,7 @@ function Workspace({
                 <input
                   type="text"
                   value={title}
+                  readOnly={isReadOnly || myRole === 'write'}
                   onChange={(e) => updateTitle(e.target.value)}
                   placeholder="Untitled Document"
                   aria-label="Document title"
@@ -348,6 +415,7 @@ function Workspace({
                     index={idx}
                     totalSiblings={blocks.length}
                     mySocketId={mySocketId}
+                    readOnly={isReadOnly}
                     locks={locks}
                     presence={presence}
                     recentDeltaIds={recentDeltaIds}
@@ -365,34 +433,36 @@ function Workspace({
                 ))}
               </div>
 
-              {/* Quick Block Inserter Bar */}
-              <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-card/50 p-3">
-                <span className="text-xs font-medium text-muted-foreground mr-1">Insert block:</span>
-                <Button variant="outline" size="sm" onClick={() => handleQuickInsert('paragraph')}>
-                  <Plus className="h-3.5 w-3.5" />
-                  Paragraph
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleQuickInsert('heading')}>
-                  <Heading2 className="h-3.5 w-3.5" />
-                  Heading
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleQuickInsert('code')}>
-                  <Code2 className="h-3.5 w-3.5" />
-                  Code
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleQuickInsert('list')}>
-                  <CheckSquare className="h-3.5 w-3.5" />
-                  List
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleQuickInsert('blockquote')}>
-                  <Quote className="h-3.5 w-3.5" />
-                  Quote
-                </Button>
-                <Button variant="outline" size="sm" onClick={() => handleQuickInsert('callout')}>
-                  <Info className="h-3.5 w-3.5" />
-                  Callout
-                </Button>
-              </div>
+              {/* Quick Block Inserter Bar (hidden in Read-Only mode) */}
+              {!isReadOnly && (
+                <div className="flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-border bg-card/50 p-3">
+                  <span className="text-xs font-medium text-muted-foreground mr-1">Insert block:</span>
+                  <Button variant="outline" size="sm" onClick={() => handleQuickInsert('paragraph')}>
+                    <Plus className="h-3.5 w-3.5" />
+                    Paragraph
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleQuickInsert('heading')}>
+                    <Heading2 className="h-3.5 w-3.5" />
+                    Heading
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleQuickInsert('code')}>
+                    <Code2 className="h-3.5 w-3.5" />
+                    Code
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleQuickInsert('list')}>
+                    <CheckSquare className="h-3.5 w-3.5" />
+                    List
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleQuickInsert('blockquote')}>
+                    <Quote className="h-3.5 w-3.5" />
+                    Quote
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleQuickInsert('callout')}>
+                    <Info className="h-3.5 w-3.5" />
+                    Callout
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </main>
@@ -412,6 +482,26 @@ function Workspace({
       <DesktopOnlyGate
         userName={identity.name}
         onSignOut={() => setSignOutConfirmOpen(true)}
+      />
+
+      {/* Share & Access Control Modal */}
+      <ShareModal
+        open={Boolean(shareModalDoc)}
+        doc={shareModalDoc ? documents.find((d) => d._id === shareModalDoc._id) || shareModalDoc : null}
+        authHeaders={getAuthHeaders()}
+        onClose={() => setShareModalDoc(null)}
+        onUpdated={() => void fetchDocuments()}
+      />
+
+      {/* Join Shared File via Code Modal */}
+      <JoinShareModal
+        open={joinModalOpen}
+        authHeaders={getAuthHeaders()}
+        onClose={() => setJoinModalOpen(false)}
+        onJoined={(joinedId) => {
+          void fetchDocuments();
+          setActiveDocId(joinedId);
+        }}
       />
 
       {/* Centered Sign-Out Confirmation Dialog */}

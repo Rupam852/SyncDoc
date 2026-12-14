@@ -1,18 +1,22 @@
 import React, { useState } from 'react';
 import {
   Check,
+  Eye,
   FilePlus2,
   FileText,
-  Globe,
+  KeyRound,
   Lock,
   LogOut,
   Pencil,
   Search,
+  Share2,
+  Shield,
   Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { CollaboratorIdentity, DocumentSummary } from '@/types/ast';
+import { CollaboratorIdentity, DocAccessRole, DocumentSummary } from '@/types/ast';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { SyncDocLogo } from '@/components/SyncDocLogo';
@@ -23,10 +27,11 @@ interface DocumentSidebarProps {
   loading: boolean;
   identity: CollaboratorIdentity;
   onSelectDoc: (id: string) => void;
-  onCreateDoc: (title: string, visibility: 'private' | 'shared') => void;
+  onCreateDoc: (title: string) => void;
   onDeleteDoc: (id: string) => void;
   onRenameDoc: (id: string, title: string) => void;
-  onToggleVisibility: (id: string, nextVisibility: 'private' | 'shared') => void;
+  onOpenShareModal: (doc: DocumentSummary) => void;
+  onOpenJoinModal: () => void;
   onLogout: () => void;
 }
 
@@ -42,6 +47,31 @@ function formatRelativeTime(iso: string): string {
   return `${Math.floor(hrs / 24)}d ago`;
 }
 
+function getRoleBadge(role?: DocAccessRole) {
+  switch (role) {
+    case 'read':
+      return {
+        label: 'Read Only',
+        icon: <Eye className="h-2.5 w-2.5" />,
+        cls: 'bg-slate-500/15 text-slate-600 dark:text-slate-300',
+      };
+    case 'write':
+      return {
+        label: 'Read & Write',
+        icon: <Pencil className="h-2.5 w-2.5" />,
+        cls: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
+      };
+    case 'full':
+      return {
+        label: 'Full Access',
+        icon: <Shield className="h-2.5 w-2.5" />,
+        cls: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+      };
+    default:
+      return null;
+  }
+}
+
 export function DocumentSidebar({
   documents,
   activeDocId,
@@ -51,34 +81,37 @@ export function DocumentSidebar({
   onCreateDoc,
   onDeleteDoc,
   onRenameDoc,
-  onToggleVisibility,
+  onOpenShareModal,
+  onOpenJoinModal,
   onLogout,
 }: DocumentSidebarProps) {
   const [search, setSearch] = useState('');
   const [newTitle, setNewTitle] = useState('');
-  const [newVisibility, setNewVisibility] = useState<'private' | 'shared'>('shared');
   const [filter, setFilter] = useState<DocFilter>('all');
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
 
   const myCount = documents.filter(
-    (d) => d.ownerId === identity.id || d.createdBy === identity.name
+    (d) => d.myRole === 'owner' || d.ownerId === identity.id
   ).length;
-  const sharedCount = documents.filter((d) => d.visibility !== 'private').length;
+  const sharedCount = documents.filter(
+    (d) => d.myRole !== 'owner' && d.ownerId !== identity.id
+  ).length;
 
   const filtered = documents.filter((d) => {
     const matchesSearch = d.title.toLowerCase().includes(search.toLowerCase());
     if (!matchesSearch) return false;
-    if (filter === 'mine') return d.ownerId === identity.id || d.createdBy === identity.name;
-    if (filter === 'shared') return d.visibility !== 'private';
+    const isOwner = d.myRole === 'owner' || d.ownerId === identity.id;
+    if (filter === 'mine') return isOwner;
+    if (filter === 'shared') return !isOwner;
     return true;
   });
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
     const title = newTitle.trim() || `Untitled Doc ${documents.length + 1}`;
-    onCreateDoc(title, newVisibility);
+    onCreateDoc(title);
     setNewTitle('');
   };
 
@@ -102,17 +135,17 @@ export function DocumentSidebar({
         </div>
       </div>
 
-      {/* Create & Search Controls */}
-      <div className="border-b border-border/70 p-3.5 space-y-3">
+      {/* Create, Join via Share Code & Search */}
+      <div className="border-b border-border/70 p-3.5 space-y-2.5">
         <form
           onSubmit={handleCreate}
-          className="rounded-xl border border-border/80 bg-background/40 p-2.5 space-y-2.5"
+          className="rounded-xl border border-border/80 bg-background/40 p-2.5 space-y-2"
         >
           <div className="flex gap-2">
             <Input
               value={newTitle}
               onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="New document title..."
+              placeholder="New private document..."
               className="h-9 text-sm bg-card/70 border-border/60"
             />
             <Button
@@ -126,34 +159,15 @@ export function DocumentSidebar({
             </Button>
           </div>
 
-          <div className="grid grid-cols-2 rounded-lg bg-muted/70 p-1 text-xs">
-            <button
-              type="button"
-              onClick={() => setNewVisibility('shared')}
-              className={cn(
-                'flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-all cursor-pointer',
-                newVisibility === 'shared'
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <Globe className="h-3.5 w-3.5 text-emerald-500" />
-              Shared
-            </button>
-            <button
-              type="button"
-              onClick={() => setNewVisibility('private')}
-              className={cn(
-                'flex items-center justify-center gap-1.5 rounded-md py-1.5 font-medium transition-all cursor-pointer',
-                newVisibility === 'private'
-                  ? 'bg-card text-foreground shadow-xs'
-                  : 'text-muted-foreground hover:text-foreground'
-              )}
-            >
-              <Lock className="h-3.5 w-3.5 text-amber-500" />
-              Private
-            </button>
-          </div>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onOpenJoinModal}
+            className="w-full h-9 rounded-lg bg-card/60 text-xs font-semibold justify-center"
+          >
+            <KeyRound className="h-3.5 w-3.5 text-primary" />
+            Access Shared File
+          </Button>
         </form>
 
         {/* Search */}
@@ -213,14 +227,16 @@ export function DocumentSidebar({
           <div className="rounded-xl border border-dashed border-border p-6 text-center space-y-1">
             <p className="text-xs font-medium text-foreground">No documents found</p>
             <p className="text-[11px] text-muted-foreground">
-              Create a new document above to get started.
+              Create a new document or enter a share code above.
             </p>
           </div>
         ) : (
           filtered.map((doc) => {
             const isActive = doc._id === activeDocId;
-            const isPrivate = doc.visibility === 'private';
-            const isOwner = doc.ownerId === identity.id;
+            const isOwner = doc.myRole === 'owner' || doc.ownerId === identity.id;
+            const hasSharedUsers = (doc.sharedCount || 0) > 0;
+            const roleBadge = !isOwner ? getRoleBadge(doc.myRole) : null;
+            const canRename = isOwner || doc.myRole === 'full';
 
             return (
               <div
@@ -247,16 +263,20 @@ export function DocumentSidebar({
                   <span className="absolute left-1 top-1/2 -translate-y-1/2 h-6 w-1 rounded-full bg-primary" />
                 )}
 
-                <div className={cn('flex min-w-0 items-center gap-2.5', isActive && 'pl-1.5')}>
+                <div className={cn('flex min-w-0 flex-1 items-center gap-2.5', isActive && 'pl-1.5')}>
                   <div
                     className={cn(
                       'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border text-xs',
-                      isPrivate
-                        ? 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                        : 'border-primary/20 bg-primary/10 text-primary'
+                      hasSharedUsers || !isOwner
+                        ? 'border-primary/25 bg-primary/10 text-primary'
+                        : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
                     )}
                   >
-                    {isPrivate ? <Lock className="h-3.5 w-3.5" /> : <FileText className="h-3.5 w-3.5" />}
+                    {hasSharedUsers || !isOwner ? (
+                      <Users className="h-3.5 w-3.5" />
+                    ) : (
+                      <Lock className="h-3.5 w-3.5" />
+                    )}
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -278,7 +298,7 @@ export function DocumentSidebar({
                               setEditingId(null);
                             }
                           }}
-                          className="h-6 px-1.5 text-xs"
+                          className="h-7 px-2 text-xs"
                         />
                         <button
                           type="button"
@@ -289,7 +309,7 @@ export function DocumentSidebar({
                           }}
                           className="rounded p-1 text-emerald-600 hover:bg-emerald-500/10 cursor-pointer"
                         >
-                          <Check className="h-3 w-3" />
+                          <Check className="h-3.5 w-3.5" />
                         </button>
                       </div>
                     ) : (
@@ -297,8 +317,23 @@ export function DocumentSidebar({
                         <div className="truncate text-xs font-semibold leading-tight">
                           {doc.title}
                         </div>
-                        <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-muted-foreground truncate">
-                          <span>{doc.blockCount} blocks</span>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10px] text-muted-foreground">
+                          {roleBadge ? (
+                            <span
+                              className={cn(
+                                'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium',
+                                roleBadge.cls
+                              )}
+                            >
+                              {roleBadge.icon}
+                              {roleBadge.label}
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center gap-1">
+                              <FileText className="h-2.5 w-2.5" />
+                              {doc.blockCount} blocks
+                            </span>
+                          )}
                           <span>·</span>
                           <span>{isOwner ? 'You' : doc.createdBy}</span>
                           <span>·</span>
@@ -311,46 +346,46 @@ export function DocumentSidebar({
 
                 {editingId !== doc._id && (
                   <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                    <button
-                      type="button"
-                      title="Rename document"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setEditingId(doc._id);
-                        setEditingTitle(doc.title);
-                      }}
-                      className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
                     {isOwner && (
                       <button
                         type="button"
-                        title={isPrivate ? 'Make Shared' : 'Make Private'}
+                        title="Share & Access Control"
                         onClick={(e) => {
                           e.stopPropagation();
-                          onToggleVisibility(doc._id, isPrivate ? 'shared' : 'private');
+                          onOpenShareModal(doc);
+                        }}
+                        className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-primary cursor-pointer"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+                    {canRename && (
+                      <button
+                        type="button"
+                        title="Rename document"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingId(doc._id);
+                          setEditingTitle(doc.title);
                         }}
                         className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
                       >
-                        {isPrivate ? (
-                          <Globe className="h-3.5 w-3.5" />
-                        ) : (
-                          <Lock className="h-3.5 w-3.5" />
-                        )}
+                        <Pencil className="h-3.5 w-3.5" />
                       </button>
                     )}
-                    <button
-                      type="button"
-                      title="Delete document"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteDoc(doc._id);
-                      }}
-                      className="rounded-md p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                    </button>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        title="Delete document"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          onDeleteDoc(doc._id);
+                        }}
+                        className="rounded-md p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

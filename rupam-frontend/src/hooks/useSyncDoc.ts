@@ -134,7 +134,17 @@ function applyMinimalTextDiff(yText: Y.Text, nextValue: string): void {
   }
 }
 
-export function useSyncDoc(docId: string | null, user: CollaboratorIdentity) {
+export interface SyncCallbacks {
+  onAccessUpdated?: (docId: string, role: 'read' | 'write' | 'full') => void;
+  onAccessRevoked?: (docId: string, reason: string) => void;
+  onDocumentsChanged?: () => void;
+}
+
+export function useSyncDoc(
+  docId: string | null,
+  user: CollaboratorIdentity,
+  callbacks?: SyncCallbacks
+) {
   const [title, setTitle] = useState('Untitled Document');
   const [icon, setIcon] = useState('📄');
   const [blocks, setBlocks] = useState<ASTNode[]>([]);
@@ -148,6 +158,8 @@ export function useSyncDoc(docId: string | null, user: CollaboratorIdentity) {
 
   const ydocRef = useRef<Y.Doc | null>(null);
   const socketRef = useRef<Socket | null>(null);
+  const callbacksRef = useRef<SyncCallbacks | undefined>(callbacks);
+  callbacksRef.current = callbacks;
 
   const readYDocToState = useCallback((ydoc: Y.Doc) => {
     const yMeta = ydoc.getMap<unknown>('meta');
@@ -218,6 +230,7 @@ export function useSyncDoc(docId: string | null, user: CollaboratorIdentity) {
     socket.on('connect', () => {
       setConnected(true);
       setMySocketId(socket.id || null);
+      socket.emit('register-user', { userId: user.id });
       socket.emit('join-document', { docId, user });
     });
 
@@ -246,6 +259,18 @@ export function useSyncDoc(docId: string | null, user: CollaboratorIdentity) {
     socket.on('locks-update', (payload: { docId: string; locks: BlockLock[] }) => {
       if (payload.docId !== docId) return;
       setLocks(payload.locks);
+    });
+
+    socket.on('access-updated', (payload: { docId: string; role: 'read' | 'write' | 'full' }) => {
+      callbacksRef.current?.onAccessUpdated?.(payload.docId, payload.role);
+    });
+
+    socket.on('access-revoked', (payload: { docId: string; reason: string }) => {
+      callbacksRef.current?.onAccessRevoked?.(payload.docId, payload.reason);
+    });
+
+    socket.on('documents-changed', () => {
+      callbacksRef.current?.onDocumentsChanged?.();
     });
 
     return () => {

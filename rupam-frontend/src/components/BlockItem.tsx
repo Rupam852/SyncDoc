@@ -26,6 +26,7 @@ interface BlockItemProps {
   index: number;
   totalSiblings: number;
   mySocketId: string | null;
+  readOnly?: boolean;
   locks: BlockLock[];
   presence: UserPresence[];
   recentDeltaIds: Record<string, number>;
@@ -57,6 +58,7 @@ export const BlockItem = React.memo(function BlockItem({
   index,
   totalSiblings,
   mySocketId,
+  readOnly = false,
   locks,
   presence,
   recentDeltaIds,
@@ -75,6 +77,7 @@ export const BlockItem = React.memo(function BlockItem({
 
   const lock = locks.find((l) => l.blockId === node.id);
   const isLockedByOther = Boolean(lock && lock.socketId !== mySocketId);
+  const isDisabled = readOnly || isLockedByOther;
   const isLockedByMe = Boolean(lock && lock.socketId === mySocketId);
 
   const activeUsersHere = presence.filter(
@@ -116,7 +119,7 @@ export const BlockItem = React.memo(function BlockItem({
             <select
               aria-label="Code language"
               value={lang}
-              disabled={isLockedByOther}
+              disabled={isDisabled}
               onChange={(e) => onUpdateProps(node.id, { language: e.target.value })}
               className="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-200 outline-none focus:ring-1 focus:ring-indigo-400"
             >
@@ -130,8 +133,8 @@ export const BlockItem = React.memo(function BlockItem({
           <textarea
             ref={textareaRef}
             value={node.content}
-            readOnly={isLockedByOther}
-            onFocus={() => onFocusBlock(node.id)}
+            readOnly={isDisabled}
+            onFocus={() => !readOnly && onFocusBlock(node.id)}
             onBlur={() => onBlurBlock(node.id)}
             onSelect={handleSelectOrKey}
             onKeyUp={handleSelectOrKey}
@@ -176,7 +179,7 @@ export const BlockItem = React.memo(function BlockItem({
             {listType === 'check' ? (
               <button
                 type="button"
-                disabled={isLockedByOther}
+                disabled={isDisabled}
                 onClick={() => onUpdateProps(node.id, { checked: !node.props?.checked })}
                 className={cn(
                   'flex h-4 w-4 items-center justify-center rounded border transition-colors cursor-pointer',
@@ -199,8 +202,8 @@ export const BlockItem = React.memo(function BlockItem({
         <textarea
           ref={textareaRef}
           value={node.content}
-          readOnly={isLockedByOther}
-          onFocus={() => onFocusBlock(node.id)}
+          readOnly={isDisabled}
+          onFocus={() => !readOnly && onFocusBlock(node.id)}
           onBlur={() => onBlurBlock(node.id)}
           onSelect={handleSelectOrKey}
           onKeyUp={handleSelectOrKey}
@@ -262,8 +265,9 @@ export const BlockItem = React.memo(function BlockItem({
         </div>
       )}
 
-      {/* Block Controls Header (visible on hover or focus) */}
-      <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
+      {/* Block Controls Header (hidden in Read-Only mode) */}
+      {!readOnly && (
+        <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <div className="flex items-center gap-1">
           <select
             aria-label="Block type"
@@ -366,6 +370,7 @@ export const BlockItem = React.memo(function BlockItem({
           </button>
         </div>
       </div>
+      )}
 
       {/* Block Content */}
       {renderEditorBody()}
@@ -381,6 +386,7 @@ export const BlockItem = React.memo(function BlockItem({
               index={childIdx}
               totalSiblings={node.children.length}
               mySocketId={mySocketId}
+              readOnly={readOnly}
               locks={locks}
               presence={presence}
               recentDeltaIds={recentDeltaIds}

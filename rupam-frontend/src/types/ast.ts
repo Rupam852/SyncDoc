@@ -26,6 +26,19 @@ export interface ASTNode {
   updatedBy?: string;
 }
 
+export type ShareRole = 'read' | 'write' | 'full';
+export type DocAccessRole = 'owner' | ShareRole;
+
+export interface SharedUser {
+  userId: string;
+  name: string;
+  email: string;
+  color: string;
+  avatarUrl?: string;
+  role: ShareRole;
+  joinedAt: string;
+}
+
 export interface DocumentSummary {
   _id: string;
   title: string;
@@ -34,6 +47,11 @@ export interface DocumentSummary {
   version: number;
   ownerId?: string;
   visibility?: 'private' | 'shared';
+  myRole?: DocAccessRole;
+  defaultShareRole?: ShareRole;
+  shareCode?: string;
+  sharedWith?: SharedUser[];
+  sharedCount?: number;
   createdBy: string;
   tags: string[];
   blockCount: number;
