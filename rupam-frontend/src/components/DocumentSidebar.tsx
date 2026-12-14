@@ -91,19 +91,24 @@ export function DocumentSidebar({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
 
+  const isSharedDoc = (d: DocumentSummary) =>
+    Boolean(
+      d.isSharingEnabled ||
+        (d.sharedCount || 0) > 0 ||
+        (d.myRole !== 'owner' && d.ownerId !== identity.id)
+    );
+
   const myCount = documents.filter(
     (d) => d.myRole === 'owner' || d.ownerId === identity.id
   ).length;
-  const sharedCount = documents.filter(
-    (d) => d.myRole !== 'owner' && d.ownerId !== identity.id
-  ).length;
+  const sharedCount = documents.filter(isSharedDoc).length;
 
   const filtered = documents.filter((d) => {
     const matchesSearch = d.title.toLowerCase().includes(search.toLowerCase());
     if (!matchesSearch) return false;
     const isOwner = d.myRole === 'owner' || d.ownerId === identity.id;
     if (filter === 'mine') return isOwner;
-    if (filter === 'shared') return !isOwner;
+    if (filter === 'shared') return isSharedDoc(d);
     return true;
   });
 
@@ -306,7 +311,7 @@ export function DocumentSidebar({
                           <span className="truncate text-xs font-semibold leading-tight">
                             {doc.title}
                           </span>
-                          {(hasSharedUsers || !isOwner) && (
+                          {(doc.isSharingEnabled || hasSharedUsers || !isOwner) && (
                             <Users
                               aria-label="Shared document"
                               className="h-3 w-3 shrink-0 text-primary"
