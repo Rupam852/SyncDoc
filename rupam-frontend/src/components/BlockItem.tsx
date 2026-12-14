@@ -17,6 +17,7 @@ import {
   Type,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { markdownToRichHtml, richElementToMarkdown } from '@/lib/richFormat';
 import { ASTNode, ASTNodeProps, ASTNodeType, BlockLock, UserPresence } from '@/types/ast';
 import { Badge } from '@/components/ui/badge';
 
@@ -37,7 +38,7 @@ interface BlockItemProps {
   onAddChild: (blockId: string) => void;
   onDelete: (blockId: string) => void;
   onMove: (blockId: string, dir: 'up' | 'down') => void;
-  onFocusBlock: (blockId: string, textareaEl?: HTMLTextAreaElement | null) => void;
+  onFocusBlock: (blockId: string, editorEl?: HTMLElement | null) => void;
   onBlurBlock: (blockId: string) => void;
   onCursorChange: (blockId: string, start: number, end: number) => void;
 }
@@ -96,6 +97,8 @@ export const BlockItem = React.memo(function BlockItem({
   onCursorChange,
 }: BlockItemProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const richRef = useRef<HTMLDivElement | null>(null);
+  const lastSyncedMdRef = useRef<string>(node.content);
   const [slashQuery, setSlashQuery] = useState<string | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
 
@@ -125,13 +128,40 @@ export const BlockItem = React.memo(function BlockItem({
     el.style.height = `${el.scrollHeight}px`;
   }, [node.content, node.type, node.props?.level]);
 
+  // Sync Markdown -> Rich HTML into contentEditable when not actively typing or on remote CRDT updates
+  useEffect(() => {
+    const el = richRef.current;
+    if (!el) return;
+    const isFocused = document.activeElement === el;
+    if (!isFocused || lastSyncedMdRef.current !== node.content) {
+      if (isFocused && lastSyncedMdRef.current === node.content) return;
+      const currentDomMd = richElementToMarkdown(el);
+      if (currentDomMd !== node.content) {
+        el.innerHTML = markdownToRichHtml(node.content);
+      }
+      lastSyncedMdRef.current = node.content;
+    }
+  }, [node.content, node.type]);
+
   const handleSelectOrKey = (e: React.SyntheticEvent<HTMLTextAreaElement>) => {
     const target = e.currentTarget;
     onCursorChange(node.id, target.selectionStart || 0, target.selectionEnd || 0);
   };
 
+  const handleRichSelect = () => {
+    const el = richRef.current;
+    if (!el) return;
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || !el.contains(sel.anchorNode)) return;
+    onCursorChange(node.id, sel.anchorOffset, sel.focusOffset);
+  };
+
   const applySlashCommand = (cmd: SlashCommandOption) => {
     const cleaned = node.content.replace(/(?:^|\s)\/[a-zA-Z0-9]*$/, '');
+    lastSyncedMdRef.current = cleaned;
+    if (richRef.current) {
+      richRef.current.innerHTML = markdownToRichHtml(cleaned);
+    }
     onUpdateContent(node.id, cleaned);
     onChangeType(node.id, cmd.type);
     if (cmd.props) {
@@ -139,10 +169,17 @@ export const BlockItem = React.memo(function BlockItem({
     }
     setSlashQuery(null);
     setSlashIndex(0);
-    requestAnimationFrame(() => textareaRef.current?.focus());
+    requestAnimationFrame(() => {
+      if (cmd.type === 'code') {
+        textareaRef.current?.focus();
+      } else {
+        richRef.current?.focus();
+      }
+    });
   };
 
   const handleTextareaChange = (nextValue: string) => {
+    lastSyncedMdRef.current = nextValue;
     onUpdateContent(node.id, nextValue);
     const match = nextValue.match(/(?:^|\s)\/([a-zA-Z0-9]*)$/);
     if (match && !readOnly) {
@@ -150,6 +187,59 @@ export const BlockItem = React.memo(function BlockItem({
       setSlashIndex(0);
     } else if (slashQuery !== null) {
       setSlashQuery(null);
+    }
+  };
+
+  const handleRichInput = () => {
+    const el = richRef.current;
+    if (!el) return;
+    const md = richElementToMarkdown(el);
+    lastSyncedMdRef.current = md;
+    onUpdateContent(node.id, md);
+    const match = md.match(/(?:^|\s)\/([a-zA-Z0-9]*)$/);
+    if (match && !readOnly) {
+      setSlashQuery(match[1]);
+      setSlashIndex(0);
+    } else if (slashQuery !== null) {
+      setSlashQuery(null);
+    }
+  };
+
+  const handleRichKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (slashQuery !== null && filteredSlashCommands.length > 0) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setSlashIndex((i) => (i + 1) % filteredSlashCommands.length);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setSlashIndex((i) => (i - 1 + filteredSlashCommands.length) % filteredSlashCommands.length);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applySlashCommand(filteredSlashCommands[slashIndex] || filteredSlashCommands[0]);
+        return;
+      }
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setSlashQuery(null);
+        return;
+      }
+    }
+
+    if ((e.ctrlKey || e.metaKey) && !readOnly && !isLockedByOther) {
+      const key = e.key.toLowerCase();
+      if (key === 'b') {
+        e.preventDefault();
+        document.execCommand('bold');
+        handleRichInput();
+      } else if (key === 'i') {
+        e.preventDefault();
+        document.execCommand('italic');
+        handleRichInput();
+      }
     }
   };
 
@@ -308,28 +398,26 @@ export const BlockItem = React.memo(function BlockItem({
           </div>
         )}
 
-        <textarea
-          ref={textareaRef}
+        <div
+          ref={richRef}
           data-block-id={node.id}
-          value={node.content}
-          readOnly={isDisabled}
+          contentEditable={!isDisabled}
+          suppressContentEditableWarning
+          role="textbox"
+          aria-multiline="true"
+          data-placeholder={isHeading ? 'Heading...' : isCodePlaceholder(node.type)}
           onFocus={(e) => !readOnly && onFocusBlock(node.id, e.currentTarget)}
           onBlur={() => {
             setSlashQuery(null);
             onBlurBlock(node.id);
           }}
-          onSelect={handleSelectOrKey}
-          onKeyUp={handleSelectOrKey}
-          onKeyDown={handleTextareaKeyDown}
-          onChange={(e) => handleTextareaChange(e.target.value)}
-          placeholder={
-            isHeading
-              ? 'Heading...'
-              : isCodePlaceholder(node.type)
-          }
-          rows={1}
+          onInput={handleRichInput}
+          onKeyUp={handleRichSelect}
+          onMouseUp={handleRichSelect}
+          onKeyDown={handleRichKeyDown}
           className={cn(
             textClass,
+            'min-h-[1.5em] whitespace-pre-wrap break-words empty:before:content-[attr(data-placeholder)] empty:before:text-muted-foreground/50 empty:before:pointer-events-none',
             isList && listType === 'check' && node.props?.checked && 'line-through opacity-60'
           )}
         />

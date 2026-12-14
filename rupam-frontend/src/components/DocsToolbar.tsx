@@ -21,6 +21,8 @@ import { ASTNode, ASTNodeProps, ASTNodeType } from '@/types/ast';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
+export type InlineFormatType = 'bold' | 'italic' | 'strikeThrough' | 'code' | 'link';
+
 interface DocsToolbarProps {
   activeBlock: ASTNode | null;
   readOnly: boolean;
@@ -31,7 +33,7 @@ interface DocsToolbarProps {
   onUndo: () => void;
   onRedo: () => void;
   onChangeBlockStyle: (type: ASTNodeType, props?: Partial<ASTNodeProps>) => void;
-  onWrapSelection: (prefix: string, suffix?: string, placeholder?: string) => void;
+  onApplyFormat: (format: InlineFormatType) => void;
   onAlignBlock: (align: 'left' | 'center' | 'right') => void;
   onInsertBlock: (type: ASTNodeType, props?: ASTNodeProps) => void;
   onTogglePageMode: () => void;
@@ -60,7 +62,7 @@ export function DocsToolbar({
   onUndo,
   onRedo,
   onChangeBlockStyle,
-  onWrapSelection,
+  onApplyFormat,
   onAlignBlock,
   onInsertBlock,
   onTogglePageMode,
@@ -143,7 +145,7 @@ export function DocsToolbar({
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onWrapSelection('**', '**', 'bold text')}
+              onClick={() => onApplyFormat('bold')}
               title="Bold (Ctrl+B)"
               aria-label="Bold"
               className="h-7 w-7 rounded-md"
@@ -156,7 +158,7 @@ export function DocsToolbar({
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onWrapSelection('*', '*', 'italic text')}
+              onClick={() => onApplyFormat('italic')}
               title="Italic (Ctrl+I)"
               aria-label="Italic"
               className="h-7 w-7 rounded-md"
@@ -169,7 +171,7 @@ export function DocsToolbar({
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onWrapSelection('~~', '~~', 'strikethrough')}
+              onClick={() => onApplyFormat('strikeThrough')}
               title="Strikethrough"
               aria-label="Strikethrough"
               className="h-7 w-7 rounded-md"
@@ -182,7 +184,7 @@ export function DocsToolbar({
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onWrapSelection('`', '`', 'code')}
+              onClick={() => onApplyFormat('code')}
               title="Inline code"
               aria-label="Inline code"
               className="h-7 w-7 rounded-md"
@@ -195,7 +197,7 @@ export function DocsToolbar({
               size="icon"
               disabled={readOnly || !activeBlock}
               onMouseDown={(e) => e.preventDefault()}
-              onClick={() => onWrapSelection('[', '](https://example.com)', 'link text')}
+              onClick={() => onApplyFormat('link')}
               title="Insert link"
               aria-label="Insert link"
               className="h-7 w-7 rounded-md"

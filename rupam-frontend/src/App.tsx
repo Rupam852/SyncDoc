@@ -23,8 +23,9 @@ import {
 import { ASTNode, ASTNodeProps, ASTNodeType, CollaboratorIdentity, DocumentSummary } from '@/types/ast';
 import { useSyncDoc } from '@/hooks/useSyncDoc';
 import { DocumentSidebar } from '@/components/DocumentSidebar';
-import { DocsToolbar } from '@/components/DocsToolbar';
+import { DocsToolbar, InlineFormatType } from '@/components/DocsToolbar';
 import { BlockItem } from '@/components/BlockItem';
+import { richElementToMarkdown } from '@/lib/richFormat';
 import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
 import { SignOutDialog } from '@/components/SignOutDialog';
 import { SignInOverlay } from '@/components/SignInOverlay';
@@ -66,7 +67,7 @@ function Workspace({
   const [collaboratorsMenuOpen, setCollaboratorsMenuOpen] = useState(false);
   const collaboratorsMenuRef = useRef<HTMLDivElement | null>(null);
   const [activeBlockId, setActiveBlockId] = useState<string | null>(null);
-  const activeTextareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const activeEditorRef = useRef<HTMLElement | null>(null);
   const [pageMode, setPageMode] = useState<'pages' | 'pageless'>('pages');
   const [switchingDoc, setSwitchingDoc] = useState(false);
   const switchTimerRef = useRef<number | null>(null);
@@ -290,10 +291,10 @@ function Workspace({
   };
 
   const handleFocusBlock = useCallback(
-    (blockId: string, textareaEl?: HTMLTextAreaElement | null) => {
+    (blockId: string, editorEl?: HTMLElement | null) => {
       setActiveBlockId(blockId);
-      if (textareaEl) {
-        activeTextareaRef.current = textareaEl;
+      if (editorEl) {
+        activeEditorRef.current = editorEl;
       }
       acquireLock(blockId);
       updateCursor(blockId, 0, 0);
@@ -342,21 +343,75 @@ function Workspace({
     };
   }, [blocks]);
 
-  const handleWrapSelection = useCallback(
-    (prefix: string, suffix = prefix, placeholder = 'text') => {
+  const handleApplyFormat = useCallback(
+    (format: InlineFormatType) => {
       if (!activeBlock || isReadOnly) return;
-      const el = activeTextareaRef.current;
-      const content = activeBlock.content || '';
-      const start = el && el.value === content ? el.selectionStart || 0 : content.length;
-      const end = el && el.value === content ? el.selectionEnd || 0 : content.length;
-      const selected = content.slice(start, end) || placeholder;
-      const next = `${content.slice(0, start)}${prefix}${selected}${suffix}${content.slice(end)}`;
-      updateBlockContent(activeBlock.id, next);
-      if (el) {
-        requestAnimationFrame(() => {
-          el.focus();
-          el.setSelectionRange(start + prefix.length, start + prefix.length + selected.length);
-        });
+      const el =
+        activeEditorRef.current ||
+        document.querySelector<HTMLElement>(`[data-block-id="${activeBlock.id}"]`);
+      if (!el) return;
+
+      if (el instanceof HTMLTextAreaElement) {
+        const markerMap: Record<InlineFormatType, [string, string, string]> = {
+          bold: ['**', '**', 'bold'],
+          italic: ['*', '*', 'italic'],
+          strikeThrough: ['~~', '~~', 'strike'],
+          code: ['`', '`', 'code'],
+          link: ['[', '](https://example.com)', 'link'],
+        };
+        const [pre, suf, ph] = markerMap[format];
+        const content = activeBlock.content || '';
+        const start = el.selectionStart || 0;
+        const end = el.selectionEnd || 0;
+        const selected = content.slice(start, end) || ph;
+        updateBlockContent(activeBlock.id, `${content.slice(0, start)}${pre}${selected}${suf}${content.slice(end)}`);
+        return;
+      }
+
+      if (document.activeElement !== el) {
+        el.focus();
+      }
+
+      if (format === 'bold' || format === 'italic' || format === 'strikeThrough') {
+        document.execCommand(format, false);
+        updateBlockContent(activeBlock.id, richElementToMarkdown(el));
+        return;
+      }
+
+      const sel = window.getSelection();
+      if (!sel || sel.rangeCount === 0 || !el.contains(sel.anchorNode)) return;
+      const range = sel.getRangeAt(0);
+      const selectedText = range.toString() || (format === 'code' ? 'code' : 'link text');
+
+      if (format === 'code') {
+        const codeEl = document.createElement('code');
+        codeEl.className = 'rounded bg-muted px-1.5 py-0.5 font-mono text-[0.88em] text-primary';
+        codeEl.textContent = selectedText;
+        range.deleteContents();
+        range.insertNode(codeEl);
+        range.setStartAfter(codeEl);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        updateBlockContent(activeBlock.id, richElementToMarkdown(el));
+        return;
+      }
+
+      if (format === 'link') {
+        const url = window.prompt('Enter link URL:', 'https://') || 'https://example.com';
+        const aEl = document.createElement('a');
+        aEl.href = url;
+        aEl.target = '_blank';
+        aEl.rel = 'noopener noreferrer';
+        aEl.className = 'text-primary underline underline-offset-2';
+        aEl.textContent = selectedText;
+        range.deleteContents();
+        range.insertNode(aEl);
+        range.setStartAfter(aEl);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        updateBlockContent(activeBlock.id, richElementToMarkdown(el));
       }
     },
     [activeBlock, isReadOnly, updateBlockContent]
@@ -366,7 +421,7 @@ function Workspace({
     const lastBlockId = blocks.length > 0 ? blocks[blocks.length - 1].id : null;
     const newId = insertBlockAfter(lastBlockId, type, props);
     setTimeout(() => {
-      const el = document.querySelector<HTMLTextAreaElement>(`textarea[data-block-id="${newId}"]`);
+      const el = document.querySelector<HTMLElement>(`[data-block-id="${newId}"]`);
       el?.focus();
     }, 30);
   };
@@ -376,15 +431,13 @@ function Workspace({
     if (e.target !== e.currentTarget) return;
     const lastBlock = blocks.length > 0 ? blocks[blocks.length - 1] : null;
     if (lastBlock && lastBlock.type === 'paragraph' && !lastBlock.content.trim()) {
-      const el = document.querySelector<HTMLTextAreaElement>(
-        `textarea[data-block-id="${lastBlock.id}"]`
-      );
+      const el = document.querySelector<HTMLElement>(`[data-block-id="${lastBlock.id}"]`);
       el?.focus();
       return;
     }
     const newId = insertBlockAfter(lastBlock?.id || null, 'paragraph');
     setTimeout(() => {
-      const el = document.querySelector<HTMLTextAreaElement>(`textarea[data-block-id="${newId}"]`);
+      const el = document.querySelector<HTMLElement>(`[data-block-id="${newId}"]`);
       el?.focus();
     }, 30);
   };
@@ -603,7 +656,7 @@ function Workspace({
               changeBlockType(activeBlock.id, type);
               if (props) updateBlockProps(activeBlock.id, props);
             }}
-            onWrapSelection={handleWrapSelection}
+            onApplyFormat={handleApplyFormat}
             onAlignBlock={(align) => {
               if (!activeBlock) return;
               updateBlockProps(activeBlock.id, { align });
