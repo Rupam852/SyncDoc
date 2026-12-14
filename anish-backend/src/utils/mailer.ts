@@ -21,17 +21,17 @@ function buildOtpEmailHtml(params: SendOtpEmailParams): { subject: string; html:
   const text = `${heading}\n\n${intro}\n\nVerification Code: ${params.otp}\n\nThis code expires in 10 minutes. If you didn't request this, you can safely ignore this email.`;
 
   const html = `<!DOCTYPE html>
-<html>
-<body style="margin:0;padding:24px;background:#0b1020;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#e2e8f0;">
-  <div style="max-width:480px;margin:0 auto;background:#11182d;border:1px solid #26314d;border-radius:16px;padding:32px;">
-    <div style="font-size:18px;font-weight:700;color:#ffffff;margin-bottom:8px;">SyncDoc</div>
-    <h2 style="margin:0 0 12px;font-size:20px;color:#ffffff;">${heading}</h2>
-    <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#94a3b8;">${intro}</p>
-    <div style="background:#0b1020;border:1px solid #4f46e5;border-radius:12px;padding:18px;text-align:center;margin-bottom:24px;">
-      <span style="font-family:monospace;font-size:32px;font-weight:700;letter-spacing:8px;color:#818cf8;">${params.otp}</span>
+<html lang="en">
+<body style="margin:0;padding:24px;background:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#0f172a;">
+  <div style="max-width:480px;margin:0 auto;background:#ffffff;border:1px solid #e2e8f0;border-radius:12px;padding:28px;">
+    <div style="font-size:16px;font-weight:700;color:#4f46e5;margin-bottom:12px;">SyncDoc</div>
+    <h2 style="margin:0 0 10px;font-size:18px;color:#0f172a;">${heading}</h2>
+    <p style="margin:0 0 20px;font-size:14px;line-height:1.6;color:#475569;">${intro}</p>
+    <div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:10px;padding:14px;text-align:center;margin-bottom:20px;">
+      <span style="font-family:monospace;font-size:28px;font-weight:700;letter-spacing:6px;color:#1e293b;">${params.otp}</span>
     </div>
     <p style="margin:0;font-size:12px;line-height:1.5;color:#64748b;">
-      This code expires in <strong>10 minutes</strong>. Never share it with anyone.
+      This code is valid for 10 minutes. If you did not request this, you can safely ignore this email.
     </p>
   </div>
 </body>
@@ -93,6 +93,7 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<void> {
 
   await transporter.sendMail({
     from: smtpFrom,
+    replyTo: smtpUser,
     to: params.to,
     subject,
     text,
