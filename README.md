@@ -4,45 +4,41 @@
 
 ---
 
-## Team Members & Branch Ownership (Infotact Solutions)
+## Team Members, Folders & GitHub Branches (Infotact Solutions)
 
-| Member | Role & Ownership | Git Branch | Contact |
-| :--- | :--- | :--- | :--- |
-| **Rupam Bairagya** | Frontend Lead (React, TypeScript, Tailwind + shadcn/ui Block Editor, Live Presence & AST Inspector) | `rupam` | rupambairagya08@gmail.com |
-| **Anish Das** | Backend Lead (Express REST APIs, Socket.io, Yjs CRDT Room Engine, Block Locking) | `anish` | dasanish157@gmail.com |
-| **Subhankari Mondal** | Database Lead (MongoDB Atlas, Recursive AST Mongoose Schemas, Pre-Save Integrity Hooks, Seeder) | `subhankari` | subhankarim303@gmail.com |
-| **Mistu Naskar** | Security, Export & QA Lead (DOMPurify XSS Sanitization, HTML/PDF Export Pipeline, 10-Client Stress Test, Architecture Docs) | `mistu` | mammamroy75@gmail.com |
+| Member | Folder | GitHub Branch | Role & Ownership | Contact |
+| :--- | :--- | :--- | :--- | :--- |
+| **Rupam Bairagya** | `rupam-frontend/` | `rupam` | Frontend Lead (React, TypeScript, Tailwind + shadcn/ui Block Editor, Live Presence & AST Inspector) | rupambairagya08@gmail.com |
+| **Anish Das** | `anish-backend/` | `anish` | Backend Lead (Express REST APIs, Socket.io, Yjs CRDT Room Engine, Block Locking) | dasanish157@gmail.com |
+| **Subhankari Mondal** | `subhankari-database/` | `subhankari` | Database Lead (MongoDB Atlas, Recursive AST Mongoose Schemas, Pre-Save Integrity Hooks, Seeder) | subhankarim303@gmail.com |
+| **Mistu Naskar** | `mistu-security-qa/` | `mistu` | Security, Export & QA Lead (DOMPurify XSS Sanitization, HTML/PDF Export Pipeline, 10-Client Stress Test, Architecture Docs) | mammamroy75@gmail.com |
 
 ---
 
 ## Quick Start
 
-### 1. Environment Setup
-Copy `.env.example` to `backend/.env` and set your `MONGODB_URI`:
+### 1. Install All Workspace Dependencies
 ```bash
-cp .env.example backend/.env
+npm install
 ```
 
-### 2. Backend (Express + Socket.io + Yjs + MongoDB)
+### 2. Environment Setup
+Copy `.env.example` to `anish-backend/.env` and set your `MONGODB_URI`:
 ```bash
-cd backend
-npm install
-npm run seed      # Optional: seeds 3 sample collaborative documents
-npm run dev       # Starts API + WebSocket server on http://localhost:5000
+cp .env.example anish-backend/.env
 ```
 
-### 3. Frontend (React + Vite + Tailwind CSS)
+### 3. Seed Sample Documents & Start Servers
 ```bash
-cd frontend
-npm install
-npm run dev       # Starts UI on http://localhost:5173
+npm run seed          # Seeds 3 sample collaborative documents in MongoDB
+npm run dev:backend   # Starts Express + Socket.io + Yjs on http://localhost:5000
+npm run dev:frontend  # Starts React + Vite UI on http://localhost:5173
 ```
 
 ### 4. Run 10-Client Concurrency Stress Test
 With the backend running on port `5000`:
 ```bash
-cd backend
 npm run stress-test
 ```
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full Markdown ↔ AST JSON ↔ Yjs CRDT ↔ MongoDB architecture diagram and design trade-offs.
+See [mistu-security-qa/docs/ARCHITECTURE.md](mistu-security-qa/docs/ARCHITECTURE.md) for the full Markdown ↔ AST JSON ↔ Yjs CRDT ↔ MongoDB architecture diagram and design trade-offs.

@@ -1,0 +1,19 @@
+{
+  "name": "syncdoc-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "workspaces": [
+    "rupam-frontend",
+    "anish-backend",
+    "subhankari-database",
+    "mistu-security-qa"
+  ],
+  "scripts": {
+    "dev:backend": "npm --workspace=anish-backend run dev",
+    "dev:frontend": "npm --workspace=rupam-frontend run dev",
+    "build:backend": "npm --workspace=anish-backend run build",
+    "build:frontend": "npm --workspace=rupam-frontend run build",
+    "seed": "npm --workspace=subhankari-database run seed",
+    "stress-test": "npm --workspace=mistu-security-qa run stress-test"
+  }
+}
