@@ -49,7 +49,7 @@ export function SignOutDialog({
         e.preventDefault();
         onCancel();
       }}
-      className="m-auto w-[min(92vw,24rem)] rounded-2xl border border-border bg-card p-6 text-foreground shadow-xl focus:outline-none"
+      className="m-auto w-[min(92vw,24rem)] rounded-2xl border border-border bg-white dark:bg-slate-900 p-6 text-foreground shadow-xl focus:outline-none"
     >
       <div className="flex flex-col items-center text-center space-y-4">
         <div className="flex h-12 w-12 items-center justify-center rounded-2xl border border-destructive/25 bg-destructive/10 text-destructive">

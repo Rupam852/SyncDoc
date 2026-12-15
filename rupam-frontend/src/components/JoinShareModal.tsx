@@ -80,7 +80,7 @@ export function JoinShareModal({
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-card p-6 text-foreground shadow-2xl focus:outline-none"
+      className="m-auto w-[min(92vw,26rem)] rounded-2xl border border-border bg-white dark:bg-slate-900 p-6 text-foreground shadow-2xl focus:outline-none"
     >
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5">
