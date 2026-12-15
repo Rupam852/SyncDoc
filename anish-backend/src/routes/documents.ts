@@ -98,6 +98,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
         sharedWith: isOwner ? d.sharedWith || [] : undefined,
         blockedUsers: isOwner ? d.blockedUsers || [] : undefined,
         sharedCount: Array.isArray(d.sharedWith) ? d.sharedWith.length : 0,
+        isPinned: Boolean(user && Array.isArray(d.pinnedBy) && d.pinnedBy.includes(user.sub)),
         createdBy: d.createdBy,
         tags: d.tags,
         blockCount: Array.isArray(d.blocks) ? d.blocks.length : 0,
@@ -106,6 +107,7 @@ router.get('/', async (req: Request, res: Response, next: NextFunction) => {
       };
     });
 
+    formatted.sort((a, b) => Number(b.isPinned) - Number(a.isPinned));
     res.json({ documents: formatted });
   } catch (err) {
     next(err);
@@ -484,6 +486,40 @@ router.delete('/:id/share/blocked/:targetUserId', async (req: Request, res: Resp
   }
 });
 
+// Toggle personal Pin / Star on a document (any user with access)
+router.patch('/:id/pin', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const user = getAuthUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Unauthorized', message: 'Sign in required' });
+      return;
+    }
+
+    const doc = await SyncDocument.findById(req.params.id);
+    if (!doc) {
+      res.status(404).json({ error: 'Not Found', message: 'Document not found' });
+      return;
+    }
+
+    const role = getUserDocRole(doc, user);
+    if (!role) {
+      res.status(403).json({ error: 'Forbidden', message: 'You do not have access to this document' });
+      return;
+    }
+
+    const pinnedBy = Array.isArray(doc.pinnedBy) ? doc.pinnedBy : [];
+    const alreadyPinned = pinnedBy.includes(user.sub);
+    doc.pinnedBy = alreadyPinned
+      ? pinnedBy.filter((uid) => uid !== user.sub)
+      : [...pinnedBy, user.sub];
+    await doc.save();
+
+    res.json({ isPinned: !alreadyPinned });
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Get single document by ID
 router.get('/:id', async (req: Request, res: Response, next: NextFunction) => {
   try {
@@ -545,8 +581,10 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
       doc.title = sanitizeBlockContent(title) || 'Untitled Document';
       titleUpdated = true;
     }
+    let iconUpdated = false;
     if (typeof icon === 'string') {
-      doc.icon = icon;
+      doc.icon = icon.slice(0, 8) || '📄';
+      iconUpdated = true;
     }
     if (Array.isArray(tags)) {
       doc.tags = tags.map((t) => sanitizeBlockContent(String(t)));
@@ -559,14 +597,17 @@ router.put('/:id', async (req: Request, res: Response, next: NextFunction) => {
 
     await doc.save();
 
-    if (titleUpdated) {
-      syncRoomTitle(String(doc._id), doc.title);
+    if (titleUpdated || iconUpdated) {
+      if (titleUpdated) {
+        syncRoomTitle(String(doc._id), doc.title);
+      }
+      const action = titleUpdated ? 'renamed' : 'icon-updated';
       if (doc.ownerId && (!user || String(doc.ownerId) !== user.sub)) {
-        notifyUser(String(doc.ownerId), 'documents-changed', { docId: String(doc._id), action: 'renamed' });
+        notifyUser(String(doc.ownerId), 'documents-changed', { docId: String(doc._id), action });
       }
       for (const s of doc.sharedWith) {
         if (!user || s.userId !== user.sub) {
-          notifyUser(s.userId, 'documents-changed', { docId: String(doc._id), action: 'renamed' });
+          notifyUser(s.userId, 'documents-changed', { docId: String(doc._id), action });
         }
       }
     }
