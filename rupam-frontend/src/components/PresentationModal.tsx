@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckSquare, ChevronLeft, ChevronRight, Presentation, Square, X } from 'lucide-react';
 import { ASTNode } from '@/types/ast';
 import { markdownToRichHtml } from '@/lib/richFormat';
@@ -27,6 +27,7 @@ export function PresentationModal({
   onClose,
 }: PresentationModalProps) {
   const [slideIndex, setSlideIndex] = useState(0);
+  const slideBodyRef = useRef<HTMLDivElement | null>(null);
 
   const slides: Slide[] = useMemo(() => {
     const result: Slide[] = [];
@@ -61,6 +62,12 @@ export function PresentationModal({
     if (!open) return;
     setSlideIndex(0);
   }, [open]);
+
+  useEffect(() => {
+    if (slideBodyRef.current) {
+      slideBodyRef.current.scrollTop = 0;
+    }
+  }, [slideIndex]);
 
   useEffect(() => {
     if (!open) return;
@@ -105,19 +112,24 @@ export function PresentationModal({
         </Button>
       </header>
 
-      {/* Slide Content (shrink-0 prevents card from shrinking and spilling text outside its border) */}
-      <main className="flex flex-1 min-h-0 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-10">
-        <div className="mx-auto my-auto w-full max-w-4xl shrink-0 min-h-[420px] rounded-3xl border border-border/80 bg-white dark:bg-slate-900 text-foreground p-6 sm:p-12 shadow-2xl space-y-6 break-words">
-          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight border-b border-border/70 pb-4">
+      {/* Stable Slide Stage (fixed card frame prevents layout/scrollbar jumping between slides) */}
+      <main className="flex flex-1 min-h-0 items-center justify-center px-4 py-4 sm:px-8 sm:py-6">
+        <div className="flex w-full max-w-4xl h-[min(640px,calc(100vh-10.5rem))] flex-col rounded-3xl border border-border/80 bg-white dark:bg-slate-900 text-foreground p-6 sm:p-10 shadow-2xl break-words">
+          <h1 className="shrink-0 text-2xl sm:text-4xl font-bold tracking-tight border-b border-border/70 pb-4">
             {activeSlide.heading}
           </h1>
 
-          {activeSlide.nodes.length === 0 ? (
-            <p className="text-base text-muted-foreground">
-              Add content blocks under this heading (or use a Divider to split slides).
-            </p>
-          ) : (
-            <div className="space-y-4">
+          <div
+            key={slideIndex}
+            ref={slideBodyRef}
+            className="mt-5 flex-1 min-h-0 overflow-y-auto pr-1 animate-soft-fade"
+          >
+            {activeSlide.nodes.length === 0 ? (
+              <p className="text-base text-muted-foreground">
+                Add content blocks under this heading (or use a Divider to split slides).
+              </p>
+            ) : (
+              <div className="space-y-4 pb-2">
               {(() => {
                 let orderedCounter = 0;
                 return activeSlide.nodes.map((node) => {
@@ -234,8 +246,9 @@ export function PresentationModal({
                   );
                 });
               })()}
-            </div>
-          )}
+              </div>
+            )}
+          </div>
         </div>
       </main>
 
