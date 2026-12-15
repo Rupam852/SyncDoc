@@ -336,3 +336,5 @@ SyncDocumentSchema.index({ updatedAt: -1 });
 SyncDocumentSchema.index({ title: 'text', tags: 'text' });
 
 export const SyncDocument = mongoose.model<ISyncDocument>('SyncDocument', SyncDocumentSchema);
+
+// Document Schema: stores AST blocks array and binary yjsState snapshot.
