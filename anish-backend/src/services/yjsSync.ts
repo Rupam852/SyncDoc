@@ -691,3 +691,5 @@ export function setupYjsSocketServer(io: SocketIOServer): void {
     });
   });
 }
+
+// Room Manager: maintains active Y.Doc instances per document ID.
