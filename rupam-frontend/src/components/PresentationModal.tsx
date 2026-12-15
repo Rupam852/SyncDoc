@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckSquare, ChevronLeft, ChevronRight, Presentation, Square, X } from 'lucide-react';
 import { ASTNode } from '@/types/ast';
 import { markdownToRichHtml } from '@/lib/richFormat';
+import { formatOrderedMarker } from '@/lib/listFormat';
 import { MermaidDiagram } from '@/components/MermaidDiagram';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -217,9 +218,13 @@ export function PresentationModal({
                             <Square className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
                           )
                         ) : listType === 'ordered' ? (
-                          <span className="mt-0.5 font-semibold text-primary shrink-0">
-                            {orderedCounter}.
+                          <span className="mt-0.5 font-semibold tabular-nums text-primary shrink-0">
+                            {formatOrderedMarker(orderedCounter, node.props?.listStyle as string | undefined)}
                           </span>
+                        ) : node.props?.listStyle === 'circle' ? (
+                          <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full border-[1.5px] border-primary bg-transparent" />
+                        ) : node.props?.listStyle === 'square' ? (
+                          <span className="mt-2.5 h-2 w-2 shrink-0 rounded-[1px] bg-primary" />
                         ) : (
                           <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
                         )}

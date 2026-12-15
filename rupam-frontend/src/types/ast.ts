@@ -12,6 +12,15 @@ export interface ASTNodeProps {
   level?: 1 | 2 | 3;
   language?: string;
   listType?: 'bullet' | 'ordered' | 'check';
+  listStyle?:
+    | 'disc'
+    | 'circle'
+    | 'square'
+    | 'decimal'
+    | 'lower-alpha'
+    | 'upper-alpha'
+    | 'lower-roman'
+    | 'upper-roman';
   checked?: boolean;
   tone?: 'info' | 'warning' | 'success';
   align?: 'left' | 'center' | 'right';

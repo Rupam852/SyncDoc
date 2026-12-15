@@ -103,6 +103,76 @@ export function DocsToolbar({
   const styleTriggerRef = useRef<HTMLButtonElement | null>(null);
   const styleMenuRef = useRef<HTMLDivElement | null>(null);
 
+  const [listMenu, setListMenu] = useState<{
+    kind: 'bullet' | 'ordered';
+    top: number;
+    left: number;
+  } | null>(null);
+  const listMenuRef = useRef<HTMLDivElement | null>(null);
+  const listCloseTimerRef = useRef<number | null>(null);
+
+  const cancelListMenuClose = () => {
+    if (listCloseTimerRef.current !== null) {
+      window.clearTimeout(listCloseTimerRef.current);
+      listCloseTimerRef.current = null;
+    }
+  };
+
+  const scheduleListMenuClose = () => {
+    cancelListMenuClose();
+    listCloseTimerRef.current = window.setTimeout(() => {
+      setListMenu(null);
+      listCloseTimerRef.current = null;
+    }, 180);
+  };
+
+  const openListMenuFor = (kind: 'bullet' | 'ordered', el: HTMLElement) => {
+    cancelListMenuClose();
+    const rect = el.getBoundingClientRect();
+    setListMenu({
+      kind,
+      top: rect.bottom + 6,
+      left: Math.min(rect.left, window.innerWidth - 216),
+    });
+  };
+
+  const bulletStyleOptions = [
+    { value: 'disc', label: 'Filled Disc', preview: '•  •  •' },
+    { value: 'circle', label: 'Hollow Circle', preview: '◦  ◦  ◦' },
+    { value: 'square', label: 'Square', preview: '▪  ▪  ▪' },
+  ] as const;
+
+  const orderedStyleOptions = [
+    { value: 'decimal', label: 'Numbers', preview: '1.  2.  3.' },
+    { value: 'lower-alpha', label: 'Lowercase Letters', preview: 'a.  b.  c.' },
+    { value: 'upper-alpha', label: 'Uppercase Letters', preview: 'A.  B.  C.' },
+    { value: 'lower-roman', label: 'Lowercase Roman', preview: 'i.  ii.  iii.' },
+    { value: 'upper-roman', label: 'Uppercase Roman', preview: 'I.  II.  III.' },
+  ] as const;
+
+  const currentListStyle = activeBlock?.props?.listStyle;
+
+  useEffect(() => {
+    if (!listMenu) return;
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Element | null;
+      if (target?.closest('[data-list-trigger="true"]')) return;
+      if (listMenuRef.current?.contains(target)) return;
+      setListMenu(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setListMenu(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('touchstart', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('touchstart', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [listMenu]);
+
   const styleGroups = [
     {
       label: 'Text',
@@ -511,54 +581,163 @@ export function DocsToolbar({
 
           {/* Quick Block Inserts */}
           <div className="hidden lg:flex shrink-0 items-center gap-0.5 rounded-xl border border-border/50 bg-muted/35 p-0.5">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={readOnly}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() =>
-                activeBlock
-                  ? styleKey === 'list-bullet'
-                    ? onChangeBlockStyle('paragraph')
-                    : onChangeBlockStyle('list', { listType: 'bullet' })
-                  : onInsertBlock('list', { listType: 'bullet' })
-              }
-              title="Bulleted list"
-              aria-label="Bulleted list"
+            {/* Bulleted List Split Button (hover/click opens Bullet Styles) */}
+            <div
+              data-list-trigger="true"
+              onMouseEnter={(e) => !readOnly && openListMenuFor('bullet', e.currentTarget)}
+              onMouseLeave={scheduleListMenuClose}
               className={cn(
-                'h-7 w-7 rounded-lg transition-colors',
+                'flex items-center rounded-lg transition-colors',
                 styleKey === 'list-bullet'
                   ? 'bg-primary/15 text-primary shadow-xs'
                   : 'text-muted-foreground hover:bg-background hover:text-foreground'
               )}
             >
-              <List className="h-3.5 w-3.5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              disabled={readOnly}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() =>
-                activeBlock
-                  ? styleKey === 'list-ordered'
-                    ? onChangeBlockStyle('paragraph')
-                    : onChangeBlockStyle('list', { listType: 'ordered' })
-                  : onInsertBlock('list', { listType: 'ordered' })
-              }
-              title="Numbered list"
-              aria-label="Numbered list"
+              <button
+                type="button"
+                disabled={readOnly}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() =>
+                  activeBlock
+                    ? styleKey === 'list-bullet'
+                      ? onChangeBlockStyle('paragraph')
+                      : onChangeBlockStyle('list', { listType: 'bullet', listStyle: 'disc' })
+                    : onInsertBlock('list', { listType: 'bullet', listStyle: 'disc' })
+                }
+                title="Bulleted list (hover for styles)"
+                aria-label="Bulleted list"
+                className="flex h-7 w-7 items-center justify-center rounded-l-lg disabled:opacity-50 cursor-pointer"
+              >
+                <List className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={readOnly}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  const parent = e.currentTarget.parentElement;
+                  if (!parent) return;
+                  if (listMenu?.kind === 'bullet') {
+                    setListMenu(null);
+                  } else {
+                    openListMenuFor('bullet', parent);
+                  }
+                }}
+                aria-label="Bullet list styles"
+                className="flex h-7 w-4 items-center justify-center rounded-r-lg border-l border-border/40 opacity-75 hover:opacity-100 disabled:opacity-50 cursor-pointer"
+              >
+                <ChevronDown className="h-2.5 w-2.5" />
+              </button>
+            </div>
+
+            {/* Numbered List Split Button (hover/click opens 1, a, A, i, I styles) */}
+            <div
+              data-list-trigger="true"
+              onMouseEnter={(e) => !readOnly && openListMenuFor('ordered', e.currentTarget)}
+              onMouseLeave={scheduleListMenuClose}
               className={cn(
-                'h-7 w-7 rounded-lg transition-colors',
+                'flex items-center rounded-lg transition-colors',
                 styleKey === 'list-ordered'
                   ? 'bg-primary/15 text-primary shadow-xs'
                   : 'text-muted-foreground hover:bg-background hover:text-foreground'
               )}
             >
-              <ListOrdered className="h-3.5 w-3.5" />
-            </Button>
+              <button
+                type="button"
+                disabled={readOnly}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() =>
+                  activeBlock
+                    ? styleKey === 'list-ordered'
+                      ? onChangeBlockStyle('paragraph')
+                      : onChangeBlockStyle('list', { listType: 'ordered', listStyle: 'decimal' })
+                    : onInsertBlock('list', { listType: 'ordered', listStyle: 'decimal' })
+                }
+                title="Numbered list (hover for 1, a, i, Roman styles)"
+                aria-label="Numbered list"
+                className="flex h-7 w-7 items-center justify-center rounded-l-lg disabled:opacity-50 cursor-pointer"
+              >
+                <ListOrdered className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                disabled={readOnly}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  const parent = e.currentTarget.parentElement;
+                  if (!parent) return;
+                  if (listMenu?.kind === 'ordered') {
+                    setListMenu(null);
+                  } else {
+                    openListMenuFor('ordered', parent);
+                  }
+                }}
+                aria-label="Numbered list styles"
+                className="flex h-7 w-4 items-center justify-center rounded-r-lg border-l border-border/40 opacity-75 hover:opacity-100 disabled:opacity-50 cursor-pointer"
+              >
+                <ChevronDown className="h-2.5 w-2.5" />
+              </button>
+            </div>
+
+            {listMenu &&
+              createPortal(
+                <div
+                  ref={listMenuRef}
+                  onMouseEnter={cancelListMenuClose}
+                  onMouseLeave={scheduleListMenuClose}
+                  style={{ top: listMenu.top, left: listMenu.left }}
+                  className="fixed z-50 w-52 rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 text-foreground shadow-2xl animate-soft-fade"
+                >
+                  <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    {listMenu.kind === 'bullet' ? 'Bullet Style' : 'Numbering Style'}
+                  </div>
+                  <div className="space-y-0.5">
+                    {(listMenu.kind === 'bullet' ? bulletStyleOptions : orderedStyleOptions).map(
+                      (opt) => {
+                        const isActiveList =
+                          styleKey === (listMenu.kind === 'bullet' ? 'list-bullet' : 'list-ordered');
+                        const defaultStyle = listMenu.kind === 'bullet' ? 'disc' : 'decimal';
+                        const active =
+                          isActiveList && (currentListStyle || defaultStyle) === opt.value;
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              const targetProps: Partial<ASTNodeProps> = {
+                                listType: listMenu.kind,
+                                listStyle: opt.value,
+                              };
+                              if (activeBlock) {
+                                onChangeBlockStyle('list', targetProps);
+                              } else {
+                                onInsertBlock('list', targetProps);
+                              }
+                              setListMenu(null);
+                            }}
+                            className={cn(
+                              'flex w-full items-center justify-between gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer',
+                              active
+                                ? 'bg-primary/12 text-primary font-semibold'
+                                : 'text-foreground hover:bg-muted/80'
+                            )}
+                          >
+                            <span className="flex flex-col">
+                              <span>{opt.label}</span>
+                              <span className="text-[11px] font-mono text-muted-foreground">
+                                {opt.preview}
+                              </span>
+                            </span>
+                            {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                          </button>
+                        );
+                      }
+                    )}
+                  </div>
+                </div>,
+                document.body
+              )}
             <Button
               type="button"
               variant="ghost"
