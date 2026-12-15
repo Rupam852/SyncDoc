@@ -33,6 +33,35 @@ const COLOR_SWATCHES = [
   '#8b5cf6',
 ];
 
+function getPasswordStrength(pw: string): {
+  score: 0 | 1 | 2 | 3 | 4;
+  label: string;
+  barClass: string;
+  textClass: string;
+} {
+  if (!pw) {
+    return { score: 0, label: 'Use 6+ characters', barClass: 'bg-muted', textClass: 'text-muted-foreground' };
+  }
+  let score = 0;
+  if (pw.length >= 6) score += 1;
+  if (pw.length >= 10) score += 1;
+  if (/[A-Z]/.test(pw) && /[a-z]/.test(pw) && /\d/.test(pw)) score += 1;
+  else if (/\d/.test(pw) && /[a-zA-Z]/.test(pw)) score += 0.5;
+  if (/[^A-Za-z0-9]/.test(pw)) score += 1;
+
+  const level = Math.min(4, Math.max(1, Math.round(score))) as 1 | 2 | 3 | 4;
+  if (level === 1) {
+    return { score: 1, label: 'Weak', barClass: 'bg-destructive', textClass: 'text-destructive' };
+  }
+  if (level === 2) {
+    return { score: 2, label: 'Fair', barClass: 'bg-amber-500', textClass: 'text-amber-500' };
+  }
+  if (level === 3) {
+    return { score: 3, label: 'Good', barClass: 'bg-sky-500', textClass: 'text-sky-500' };
+  }
+  return { score: 4, label: 'Strong', barClass: 'bg-emerald-500', textClass: 'text-emerald-500' };
+}
+
 declare global {
   interface Window {
     google?: {
@@ -752,6 +781,34 @@ export function AuthPage({
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                   </button>
                 </div>
+
+                {/* Segmented Password Strength Indicator (Sign Up) */}
+                {mode === 'signup' && !otpSent && (() => {
+                  const strength = getPasswordStrength(password);
+                  return (
+                    <div className="space-y-1.5 pt-1">
+                      <div className="grid grid-cols-4 gap-1.5">
+                        {[1, 2, 3, 4].map((step) => (
+                          <span
+                            key={step}
+                            className={cn(
+                              'h-1.5 rounded-full transition-colors duration-200',
+                              strength.score >= step ? strength.barClass : 'bg-muted/80'
+                            )}
+                          />
+                        ))}
+                      </div>
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="text-muted-foreground">
+                          Mix letters, numbers &amp; symbols
+                        </span>
+                        <span className={cn('font-semibold', strength.textClass)}>
+                          {strength.label}
+                        </span>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
             )}
 
