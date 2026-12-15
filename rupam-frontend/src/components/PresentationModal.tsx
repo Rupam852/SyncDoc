@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Presentation, X } from 'lucide-react';
+import { CheckSquare, ChevronLeft, ChevronRight, Presentation, Square, X } from 'lucide-react';
 import { ASTNode } from '@/types/ast';
 import { markdownToRichHtml } from '@/lib/richFormat';
 import { MermaidDiagram } from '@/components/MermaidDiagram';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface PresentationModalProps {
   open: boolean;
@@ -32,6 +33,14 @@ export function PresentationModal({
     let current: Slide = { heading: title || 'Untitled Document', nodes: [] };
 
     for (const block of blocks) {
+      if (block.type === 'divider') {
+        if (current.nodes.length > 0 || result.length > 0) {
+          result.push(current);
+          current = { heading: title || 'Untitled Document', nodes: [] };
+        }
+        continue;
+      }
+
       if (block.type === 'heading' && Number(block.props?.level || 2) <= 2) {
         if (current.nodes.length > 0 || result.length > 0) {
           result.push(current);
@@ -41,6 +50,7 @@ export function PresentationModal({
         current.nodes.push(block);
       }
     }
+
     if (current.nodes.length > 0 || result.length === 0) {
       result.push(current);
     }
@@ -77,105 +87,148 @@ export function PresentationModal({
       role="dialog"
       aria-modal="true"
       aria-label="Presentation Mode"
-      className="fixed inset-0 z-50 flex flex-col bg-background/95 backdrop-blur-2xl text-foreground animate-soft-fade"
+      className="fixed inset-0 z-50 flex flex-col bg-background/98 backdrop-blur-2xl text-foreground animate-soft-fade"
     >
       {/* Top Presentation Bar */}
-      <header className="flex h-14 items-center justify-between border-b border-border/70 px-6">
-        <div className="flex items-center gap-2.5 text-sm font-semibold">
-          <span className="text-lg">{icon || '📄'}</span>
-          <span className="truncate max-w-xs sm:max-w-md">{title || 'Untitled Document'}</span>
-          <span className="rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
+      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border/70 px-4 sm:px-6">
+        <div className="flex items-center gap-2.5 text-sm font-semibold min-w-0">
+          <span className="text-lg shrink-0">{icon || '📄'}</span>
+          <span className="truncate max-w-[10rem] sm:max-w-md">{title || 'Untitled Document'}</span>
+          <span className="shrink-0 rounded-full bg-primary/15 px-2.5 py-0.5 text-[11px] font-semibold text-primary">
             <Presentation className="inline h-3 w-3 mr-1" />
             Slide {slideIndex + 1} / {slides.length}
           </span>
         </div>
-        <Button variant="ghost" size="sm" onClick={onClose} className="rounded-xl">
+        <Button variant="ghost" size="sm" onClick={onClose} className="rounded-xl shrink-0">
           <X className="h-4 w-4" />
           Exit (Esc)
         </Button>
       </header>
 
-      {/* Slide Content */}
-      <main className="flex flex-1 items-center justify-center overflow-y-auto px-6 py-10">
-        <div className="w-full max-w-4xl rounded-3xl border border-border/80 bg-card/90 p-8 sm:p-14 shadow-2xl space-y-6">
-          <h1 className="text-3xl sm:text-4xl font-bold tracking-tight border-b border-border/70 pb-4">
+      {/* Slide Content (my-auto prevents top-clipping when slide content overflows) */}
+      <main className="flex flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-10">
+        <div className="mx-auto my-auto w-full max-w-4xl min-h-[420px] rounded-3xl border border-border/80 bg-card p-6 sm:p-12 shadow-2xl space-y-6">
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight border-b border-border/70 pb-4">
             {activeSlide.heading}
           </h1>
 
           {activeSlide.nodes.length === 0 ? (
             <p className="text-base text-muted-foreground">
-              Add content blocks under this heading to populate this slide.
+              Add content blocks under this heading (or use a Divider to split slides).
             </p>
           ) : (
             <div className="space-y-4">
-              {activeSlide.nodes.map((node) => {
-                if (node.type === 'divider') {
-                  return <hr key={node.id} className="border-border" />;
-                }
-                if (node.type === 'diagram') {
-                  return (
-                    <div
-                      key={node.id}
-                      className="rounded-2xl border border-slate-800 bg-slate-950 p-4"
-                    >
-                      <MermaidDiagram code={node.content} />
-                    </div>
-                  );
-                }
-                if (node.type === 'code') {
-                  return (
-                    <pre
-                      key={node.id}
-                      className="overflow-x-auto rounded-2xl bg-slate-950 p-4 font-mono text-sm text-slate-100"
-                    >
-                      <code>{node.content}</code>
-                    </pre>
-                  );
-                }
-                if (node.type === 'blockquote') {
-                  return (
-                    <blockquote
-                      key={node.id}
-                      className="border-l-4 border-primary pl-4 py-1 text-lg italic text-muted-foreground"
-                      dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
-                    />
-                  );
-                }
-                if (node.type === 'callout') {
-                  return (
-                    <div
-                      key={node.id}
-                      className="rounded-2xl border border-primary/25 bg-accent/60 p-4 text-base"
-                      dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
-                    />
-                  );
-                }
-                if (node.type === 'list') {
-                  return (
-                    <div key={node.id} className="flex items-start gap-3 text-lg">
-                      <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+              {(() => {
+                let orderedCounter = 0;
+                return activeSlide.nodes.map((node) => {
+                  const isOrdered = node.type === 'list' && node.props?.listType === 'ordered';
+                  orderedCounter = isOrdered ? orderedCounter + 1 : 0;
+                  const align = node.props?.align;
+                  const alignClass =
+                    align === 'center'
+                      ? 'text-center'
+                      : align === 'right'
+                      ? 'text-right'
+                      : 'text-left';
+
+                  if (node.type === 'diagram') {
+                    return (
                       <div
-                        className="leading-relaxed"
+                        key={node.id}
+                        className="rounded-2xl border border-slate-800 bg-slate-950 p-4"
+                      >
+                        <MermaidDiagram code={node.content} />
+                      </div>
+                    );
+                  }
+                  if (node.type === 'code') {
+                    return (
+                      <pre
+                        key={node.id}
+                        className="overflow-x-auto rounded-2xl bg-slate-950 p-4 font-mono text-sm text-slate-100"
+                      >
+                        <code>{node.content}</code>
+                      </pre>
+                    );
+                  }
+                  if (node.type === 'heading') {
+                    return (
+                      <h3
+                        key={node.id}
+                        className={cn('text-xl sm:text-2xl font-semibold tracking-tight pt-2', alignClass)}
                         dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
                       />
-                    </div>
+                    );
+                  }
+                  if (node.type === 'blockquote') {
+                    return (
+                      <blockquote
+                        key={node.id}
+                        className={cn(
+                          'border-l-4 border-primary pl-4 py-1 text-base sm:text-lg italic text-muted-foreground',
+                          alignClass
+                        )}
+                        dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
+                      />
+                    );
+                  }
+                  if (node.type === 'callout') {
+                    return (
+                      <div
+                        key={node.id}
+                        className={cn(
+                          'rounded-2xl border border-primary/25 bg-accent/60 p-4 text-base',
+                          alignClass
+                        )}
+                        dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
+                      />
+                    );
+                  }
+                  if (node.type === 'list') {
+                    const listType = String(node.props?.listType || 'bullet');
+                    const checked = Boolean(node.props?.checked);
+                    return (
+                      <div key={node.id} className="flex items-start gap-3 text-base sm:text-lg">
+                        {listType === 'check' ? (
+                          checked ? (
+                            <CheckSquare className="mt-1 h-5 w-5 shrink-0 text-primary" />
+                          ) : (
+                            <Square className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" />
+                          )
+                        ) : listType === 'ordered' ? (
+                          <span className="mt-0.5 font-semibold text-primary shrink-0">
+                            {orderedCounter}.
+                          </span>
+                        ) : (
+                          <span className="mt-2.5 h-2 w-2 shrink-0 rounded-full bg-primary" />
+                        )}
+                        <div
+                          className={cn(
+                            'leading-relaxed flex-1',
+                            alignClass,
+                            listType === 'check' && checked && 'line-through opacity-60'
+                          )}
+                          dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
+                        />
+                      </div>
+                    );
+                  }
+                  return (
+                    <p
+                      key={node.id}
+                      className={cn('text-base sm:text-lg leading-relaxed text-foreground/90', alignClass)}
+                      dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
+                    />
                   );
-                }
-                return (
-                  <p
-                    key={node.id}
-                    className="text-lg leading-relaxed text-foreground/90"
-                    dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
-                  />
-                );
-              })}
+                });
+              })()}
             </div>
           )}
         </div>
       </main>
 
       {/* Bottom Slide Controls */}
-      <footer className="flex items-center justify-center gap-4 border-t border-border/70 py-4">
+      <footer className="flex shrink-0 items-center justify-center gap-4 border-t border-border/70 py-3.5">
         <Button
           variant="outline"
           size="sm"
