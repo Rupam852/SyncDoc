@@ -174,40 +174,28 @@ export function AuthPage({
         },
       });
 
-      const containerWidth = el.parentElement?.clientWidth || 320;
-      const btnWidth = Math.min(360, Math.max(220, Math.floor(containerWidth)));
+      const containerWidth = el.parentElement?.clientWidth || 360;
+      const btnWidth = Math.min(400, Math.max(240, Math.floor(containerWidth)));
       el.innerHTML = '';
       window.google.accounts.id.renderButton(el, {
         theme: 'outline',
         size: 'large',
-        shape: 'pill',
         width: String(btnWidth),
         text: 'continue_with',
       });
-
-      const iframe = el.querySelector('iframe');
-      if (iframe) {
-        const markReady = () => {
-          if (!cancelled) setGoogleIframeReady(true);
-        };
-        iframe.addEventListener('load', markReady, { once: true });
-        window.setTimeout(markReady, 1200);
-      } else {
-        setGoogleIframeReady(true);
-      }
+      setGoogleIframeReady(true);
     };
 
     initAndRender();
     const onResize = () => {
       const el = googleBtnRef.current;
       if (!el || !window.google?.accounts?.id) return;
-      const containerWidth = el.parentElement?.clientWidth || 320;
-      const btnWidth = Math.min(360, Math.max(220, Math.floor(containerWidth)));
+      const containerWidth = el.parentElement?.clientWidth || 360;
+      const btnWidth = Math.min(400, Math.max(240, Math.floor(containerWidth)));
       el.innerHTML = '';
       window.google.accounts.id.renderButton(el, {
         theme: 'outline',
         size: 'large',
-        shape: 'pill',
         width: String(btnWidth),
         text: 'continue_with',
       });
@@ -622,36 +610,22 @@ export function AuthPage({
           {/* Google Sign-In / Sign-Up (hidden in Forgot Password or OTP verification step) */}
           {mode !== 'forgot' && !otpSent && (
             <div className="space-y-2.5">
-              {!googleConfigReady ? (
-                <div className="h-[40px] w-full rounded-full bg-muted/60 animate-pulse" />
-              ) : googleClientId ? (
-                <div className="relative flex h-[40px] w-full items-center justify-center">
-                  <div
-                    className={cn(
-                      'pointer-events-none absolute inset-0 h-[40px] w-full rounded-full bg-muted/60 animate-pulse transition-opacity duration-200',
-                      googleIframeReady ? 'opacity-0' : 'opacity-100'
-                    )}
-                  />
-                  <div
-                    ref={googleBtnRef}
-                    className={cn(
-                      'flex h-[40px] w-full items-center justify-center transition-opacity duration-200',
-                      googleIframeReady ? 'opacity-100' : 'opacity-0'
-                    )}
-                  />
-                </div>
-              ) : (
+              {/* Native zero-flicker Google button with invisible official GSI iframe overlay */}
+              <div className="relative h-10 w-full">
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full h-10 rounded-xl bg-card/80 hover:bg-muted font-medium"
+                  className={cn(
+                    'w-full h-10 rounded-xl bg-card/80 hover:bg-muted font-medium',
+                    googleClientId && 'pointer-events-none'
+                  )}
                   disabled={googleLoading}
                   onClick={handleFallbackGoogleClick}
                 >
                   {googleLoading ? (
                     <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
+                    <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                       <path
                         fill="#4285F4"
                         d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
@@ -670,9 +644,16 @@ export function AuthPage({
                       />
                     </svg>
                   )}
-                  {mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+                  <span>{mode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}</span>
                 </Button>
-              )}
+                {googleClientId && (
+                  <div
+                    ref={googleBtnRef}
+                    aria-label="Continue with Google"
+                    className="absolute inset-0 z-10 flex items-center justify-center overflow-hidden rounded-xl opacity-[0.001]"
+                  />
+                )}
+              </div>
 
               <div className="relative flex items-center py-1">
                 <div className="flex-grow border-t border-border/70" />
