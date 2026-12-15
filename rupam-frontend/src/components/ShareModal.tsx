@@ -263,7 +263,7 @@ export function ShareModal({
         e.preventDefault();
         onClose();
       }}
-      className="m-auto w-[min(94vw,35rem)] rounded-2xl border border-border bg-card p-0 text-foreground shadow-2xl focus:outline-none"
+      className="m-auto w-[min(94vw,35rem)] rounded-2xl border border-border bg-white dark:bg-slate-900 p-0 text-foreground shadow-2xl focus:outline-none"
     >
       {/* Header */}
       <div className="flex items-center justify-between border-b border-border/70 px-6 py-4">
@@ -481,7 +481,7 @@ export function ShareModal({
                       aria-label={`Role for ${u.name}`}
                       value={u.role}
                       onChange={(e) => handleUpdateUserRole(u.userId, e.target.value as ShareRole)}
-                      className="h-8 rounded-lg border border-border bg-card px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                      className="h-8 rounded-lg border border-border bg-white dark:bg-slate-900 px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                     >
                       <option value="read">Read Only</option>
                       <option value="write">Read & Write</option>
