@@ -89,6 +89,8 @@ export function AuthPage({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
+  const onAuthSuccessRef = useRef(onAuthSuccess);
+  onAuthSuccessRef.current = onAuthSuccess;
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -109,9 +111,10 @@ export function AuthPage({
       .catch(() => {});
   }, []);
 
-  // Initialize Google Identity Services button when clientId is available
+  // Initialize Google Identity Services button once per mount (no flicker on Sign In / Sign Up switch)
+  const showGoogleBtn = mode !== 'forgot' && !otpSent;
   useEffect(() => {
-    if (mode === 'forgot' || otpSent || !googleClientId || !window.google?.accounts?.id || !googleBtnRef.current) {
+    if (!showGoogleBtn || !googleClientId || !window.google?.accounts?.id || !googleBtnRef.current) {
       return;
     }
 
@@ -137,7 +140,7 @@ export function AuthPage({
             setError(data.message || 'Google authentication failed.');
             return;
           }
-          onAuthSuccess(data.user, data.token);
+          onAuthSuccessRef.current(data.user, data.token);
         } catch {
           setError('Unable to reach SyncDoc server for Google sign-in.');
         } finally {
@@ -157,14 +160,14 @@ export function AuthPage({
         size: 'large',
         shape: 'pill',
         width: String(btnWidth),
-        text: mode === 'signup' ? 'signup_with' : 'signin_with',
+        text: 'continue_with',
       });
     };
 
     renderGoogleBtn();
     window.addEventListener('resize', renderGoogleBtn);
     return () => window.removeEventListener('resize', renderGoogleBtn);
-  }, [googleClientId, darkMode, mode, otpSent, onAuthSuccess]);
+  }, [googleClientId, showGoogleBtn]);
 
   const handleFallbackGoogleClick = () => {
     if (!googleClientId) {
