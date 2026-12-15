@@ -671,6 +671,26 @@ router.get('/:id/export/html', async (req: Request, res: Response, next: NextFun
   }
 });
 
+// Export Word (.doc) using sanitized HTML
+router.get('/:id/export/doc', async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await persistRoomNow(String(req.params.id));
+    const doc = await SyncDocument.findById(req.params.id).lean();
+    if (!doc) {
+      res.status(404).json({ error: 'Not Found', message: 'Document not found' });
+      return;
+    }
+
+    const html = exportDocumentToHTML(doc);
+    const filename = `${doc.slug || 'syncdoc'}.doc`;
+    res.setHeader('Content-Type', 'application/msword; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(html);
+  } catch (err) {
+    next(err);
+  }
+});
+
 // Export PDF
 router.get('/:id/export/pdf', async (req: Request, res: Response, next: NextFunction) => {
   try {
