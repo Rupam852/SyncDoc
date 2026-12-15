@@ -105,9 +105,9 @@ export function PresentationModal({
         </Button>
       </header>
 
-      {/* Slide Content (my-auto prevents top-clipping when slide content overflows) */}
-      <main className="flex flex-1 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-10">
-        <div className="mx-auto my-auto w-full max-w-4xl min-h-[420px] rounded-3xl border border-border/80 bg-card p-6 sm:p-12 shadow-2xl space-y-6">
+      {/* Slide Content (shrink-0 prevents card from shrinking and spilling text outside its border) */}
+      <main className="flex flex-1 min-h-0 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-10">
+        <div className="mx-auto my-auto w-full max-w-4xl shrink-0 min-h-[420px] rounded-3xl border border-border/80 bg-white dark:bg-slate-900 p-6 sm:p-12 shadow-2xl space-y-6 break-words">
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight border-b border-border/70 pb-4">
             {activeSlide.heading}
           </h1>
