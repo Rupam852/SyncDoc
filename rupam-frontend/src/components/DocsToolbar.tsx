@@ -198,11 +198,11 @@ export function DocsToolbar({
   };
 
   return (
-    <div className="sticky top-0 z-20 border-b border-border/70 bg-card/85 px-3 py-1.5 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1">
+    <div className="sticky top-0 z-20 border-b border-border/70 bg-card/90 px-3 py-1.5 backdrop-blur-xl">
+      <div className="mx-auto flex max-w-6xl flex-nowrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto py-0.5">
           {/* Undo / Redo */}
-          <div className="flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+          <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-border/50 bg-muted/35 p-0.5">
             <Button
               type="button"
               variant="ghost"
@@ -212,7 +212,7 @@ export function DocsToolbar({
               onClick={onUndo}
               title="Undo (Ctrl+Z)"
               aria-label="Undo"
-              className="h-7 w-7 rounded-md"
+              className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-background hover:text-foreground"
             >
               <Undo2 className="h-3.5 w-3.5" />
             </Button>
@@ -225,14 +225,14 @@ export function DocsToolbar({
               onClick={onRedo}
               title="Redo (Ctrl+Y)"
               aria-label="Redo"
-              className="h-7 w-7 rounded-md"
+              className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-background hover:text-foreground"
             >
               <Redo2 className="h-3.5 w-3.5" />
             </Button>
           </div>
 
           {/* Text / Block Style Dropdown */}
-          <div className="pr-1.5 border-r border-border/60">
+          <div className="shrink-0">
             <button
               ref={styleTriggerRef}
               type="button"
@@ -252,7 +252,7 @@ export function DocsToolbar({
                   left: Math.min(rect.left, window.innerWidth - 232),
                 });
               }}
-              className="flex h-7 items-center gap-1.5 rounded-lg border border-border/70 bg-background/80 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/70 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 cursor-pointer"
+              className="flex h-8 items-center gap-1.5 rounded-xl border border-border/70 bg-background/90 px-2.5 text-xs font-medium text-foreground shadow-xs transition-colors hover:bg-muted/70 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 cursor-pointer"
             >
               <CurrentStyleIcon className="h-3.5 w-3.5 text-primary shrink-0" />
               <span className="truncate max-w-[7.5rem]">{currentStyleItem.label}</span>
@@ -327,10 +327,10 @@ export function DocsToolbar({
           </div>
 
           {/* Inline Formatting */}
-          <div className="flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+          <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-border/50 bg-muted/35 p-0.5">
             <Button
               type="button"
-              variant={activeFormats.bold ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
@@ -338,13 +338,18 @@ export function DocsToolbar({
               title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Bold (Ctrl+B)'}
               aria-label="Bold"
               aria-pressed={activeFormats.bold}
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                activeFormats.bold
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <Bold className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant={activeFormats.italic ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
@@ -352,13 +357,18 @@ export function DocsToolbar({
               title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Italic (Ctrl+I)'}
               aria-label="Italic"
               aria-pressed={activeFormats.italic}
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                activeFormats.italic
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <Italic className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant={activeFormats.strikeThrough ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
@@ -366,13 +376,18 @@ export function DocsToolbar({
               title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Strikethrough'}
               aria-label="Strikethrough"
               aria-pressed={activeFormats.strikeThrough}
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                activeFormats.strikeThrough
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <Strikethrough className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant={activeFormats.code ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={disableInlineFormat}
               onMouseDown={(e) => e.preventDefault()}
@@ -380,14 +395,19 @@ export function DocsToolbar({
               title={isCodeBlock ? 'Formatting disabled in code blocks' : 'Inline code'}
               aria-label="Inline code"
               aria-pressed={activeFormats.code}
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                activeFormats.code
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <Code className="h-3.5 w-3.5" />
             </Button>
             <div ref={linkPopoverRef} className="relative">
               <Button
                 type="button"
-                variant={linkOpen || activeFormats.link ? 'secondary' : 'ghost'}
+                variant="ghost"
                 size="icon"
                 disabled={disableInlineFormat}
                 onMouseDown={(e) => e.preventDefault()}
@@ -400,7 +420,12 @@ export function DocsToolbar({
                 title="Insert link"
                 aria-label="Insert link"
                 aria-pressed={activeFormats.link}
-                className="h-7 w-7 rounded-md"
+                className={cn(
+                  'h-7 w-7 rounded-lg transition-colors',
+                  linkOpen || activeFormats.link
+                    ? 'bg-primary/15 text-primary shadow-xs'
+                    : 'text-muted-foreground hover:bg-background hover:text-foreground'
+                )}
               >
                 <Link2 className="h-3.5 w-3.5" />
               </Button>
@@ -412,7 +437,7 @@ export function DocsToolbar({
                     onCommitLink(linkUrl.trim() || 'https://example.com', linkText.trim() || 'link');
                     setLinkOpen(false);
                   }}
-                  className="absolute left-0 top-9 z-50 w-72 rounded-2xl border border-border/80 bg-card/95 p-3 shadow-2xl backdrop-blur-xl space-y-2.5 animate-in fade-in-0 zoom-in-95 duration-150"
+                  className="absolute left-0 top-9 z-50 w-72 rounded-2xl border border-border bg-white dark:bg-slate-900 p-3 shadow-2xl space-y-2.5 animate-in fade-in-0 zoom-in-95 duration-150"
                 >
                   <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
                     Insert Link
@@ -454,7 +479,7 @@ export function DocsToolbar({
           </div>
 
           {/* Alignment */}
-          <div className="hidden md:flex items-center gap-0.5 pr-1.5 border-r border-border/60">
+          <div className="hidden md:flex shrink-0 items-center gap-0.5 rounded-xl border border-border/50 bg-muted/35 p-0.5">
             {(
               [
                 { align: 'left', icon: <AlignLeft className="h-3.5 w-3.5" />, label: 'Align left' },
@@ -465,14 +490,19 @@ export function DocsToolbar({
               <Button
                 key={item.align}
                 type="button"
-                variant={currentAlign === item.align ? 'secondary' : 'ghost'}
+                variant="ghost"
                 size="icon"
                 disabled={readOnly || !activeBlock}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => onAlignBlock(item.align)}
                 title={item.label}
                 aria-label={item.label}
-                className="h-7 w-7 rounded-md"
+                className={cn(
+                  'h-7 w-7 rounded-lg transition-colors',
+                  currentAlign === item.align
+                    ? 'bg-primary/15 text-primary shadow-xs'
+                    : 'text-muted-foreground hover:bg-background hover:text-foreground'
+                )}
               >
                 {item.icon}
               </Button>
@@ -480,10 +510,10 @@ export function DocsToolbar({
           </div>
 
           {/* Quick Block Inserts */}
-          <div className="hidden lg:flex items-center gap-0.5">
+          <div className="hidden lg:flex shrink-0 items-center gap-0.5 rounded-xl border border-border/50 bg-muted/35 p-0.5">
             <Button
               type="button"
-              variant={styleKey === 'list-bullet' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={readOnly}
               onMouseDown={(e) => e.preventDefault()}
@@ -496,13 +526,18 @@ export function DocsToolbar({
               }
               title="Bulleted list"
               aria-label="Bulleted list"
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                styleKey === 'list-bullet'
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <List className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant={styleKey === 'list-ordered' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={readOnly}
               onMouseDown={(e) => e.preventDefault()}
@@ -515,13 +550,18 @@ export function DocsToolbar({
               }
               title="Numbered list"
               aria-label="Numbered list"
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                styleKey === 'list-ordered'
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <ListOrdered className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant={styleKey === 'list-check' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={readOnly}
               onMouseDown={(e) => e.preventDefault()}
@@ -534,13 +574,18 @@ export function DocsToolbar({
               }
               title="Checklist"
               aria-label="Checklist"
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                styleKey === 'list-check'
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <CheckSquare className="h-3.5 w-3.5" />
             </Button>
             <Button
               type="button"
-              variant={styleKey === 'blockquote' ? 'secondary' : 'ghost'}
+              variant="ghost"
               size="icon"
               disabled={readOnly}
               onMouseDown={(e) => e.preventDefault()}
@@ -553,7 +598,12 @@ export function DocsToolbar({
               }
               title="Quote"
               aria-label="Quote"
-              className="h-7 w-7 rounded-md"
+              className={cn(
+                'h-7 w-7 rounded-lg transition-colors',
+                styleKey === 'blockquote'
+                  ? 'bg-primary/15 text-primary shadow-xs'
+                  : 'text-muted-foreground hover:bg-background hover:text-foreground'
+              )}
             >
               <Quote className="h-3.5 w-3.5" />
             </Button>
@@ -566,7 +616,7 @@ export function DocsToolbar({
               onClick={() => onInsertBlock('divider')}
               title="Insert divider"
               aria-label="Insert divider"
-              className="h-7 w-7 rounded-md"
+              className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-background hover:text-foreground"
             >
               <Minus className="h-3.5 w-3.5" />
             </Button>
@@ -574,8 +624,8 @@ export function DocsToolbar({
         </div>
 
         {/* Right: Word Count + Pages/Pageless Toggle */}
-        <div className="flex items-center gap-2">
-          <span className="hidden sm:inline-block rounded-md bg-muted/70 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+        <div className="flex shrink-0 items-center gap-1.5">
+          <span className="hidden sm:inline-flex items-center rounded-xl border border-border/50 bg-muted/40 px-2.5 py-1 text-[11px] font-medium tabular-nums text-muted-foreground">
             {wordCount} {wordCount === 1 ? 'word' : 'words'}
           </span>
           <button
@@ -583,10 +633,10 @@ export function DocsToolbar({
             onClick={onTogglePageMode}
             title={pageMode === 'pages' ? 'Switch to Pageless view' : 'Switch to Pages view'}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer',
+              'inline-flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-[11px] font-semibold transition-colors cursor-pointer',
               pageMode === 'pages'
-                ? 'border-primary/30 bg-primary/10 text-primary'
-                : 'border-border/70 bg-background/60 text-muted-foreground hover:text-foreground'
+                ? 'border-primary/30 bg-primary/12 text-primary shadow-xs'
+                : 'border-border/70 bg-background/80 text-muted-foreground hover:text-foreground'
             )}
           >
             {pageMode === 'pages' ? (
