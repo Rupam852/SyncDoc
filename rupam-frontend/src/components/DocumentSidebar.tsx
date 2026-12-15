@@ -118,32 +118,55 @@ export function DocumentSidebar({
   } | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const subMenuRef = useRef<HTMLDivElement | null>(null);
+  const closeTimerRef = useRef<number | null>(null);
+
+  const cancelMenuClose = () => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current);
+      closeTimerRef.current = null;
+    }
+  };
+
+  const scheduleMenuClose = () => {
+    cancelMenuClose();
+    closeTimerRef.current = window.setTimeout(() => {
+      setOpenMenu(null);
+      setDownloadSubPos(null);
+      closeTimerRef.current = null;
+    }, 180);
+  };
 
   useEffect(() => {
     if (!openMenu) {
+      cancelMenuClose();
       setDownloadSubPos(null);
       return;
     }
-    const handlePointerDown = (e: MouseEvent) => {
+    const handlePointerDown = (e: MouseEvent | TouchEvent) => {
       const target = e.target as Element | null;
       if (target?.closest('[data-menu-trigger="true"]')) return;
       const inMenu = menuRef.current?.contains(target);
       const inSub = subMenuRef.current?.contains(target);
       if (!inMenu && !inSub) {
+        cancelMenuClose();
         setOpenMenu(null);
         setDownloadSubPos(null);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        cancelMenuClose();
         setOpenMenu(null);
         setDownloadSubPos(null);
       }
     };
     document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
     return () => {
+      cancelMenuClose();
       document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [openMenu]);
@@ -497,12 +520,14 @@ export function DocumentSidebar({
         return (
           <div
             ref={menuRef}
+            onMouseEnter={cancelMenuClose}
+            onMouseLeave={scheduleMenuClose}
             style={{
               left: openMenu.left,
               ...(openMenu.top !== undefined ? { top: openMenu.top } : {}),
               ...(openMenu.bottom !== undefined ? { bottom: openMenu.bottom } : {}),
             }}
-            className="fixed z-50 w-48 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
+            className="fixed z-50 w-48 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
           >
             <button
               type="button"
@@ -634,8 +659,10 @@ export function DocumentSidebar({
       {downloadSubPos && (
         <div
           ref={subMenuRef}
+          onMouseEnter={cancelMenuClose}
+          onMouseLeave={scheduleMenuClose}
           style={{ top: downloadSubPos.top, left: downloadSubPos.left }}
-          className="fixed z-50 w-40 rounded-xl border border-border bg-card p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
+          className="fixed z-50 w-40 rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
         >
           <button
             type="button"
