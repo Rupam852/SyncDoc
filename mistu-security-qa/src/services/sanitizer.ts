@@ -37,7 +37,7 @@ export function sanitizeAST(blocks: IASTNode[]): IASTNode[] {
   if (!Array.isArray(blocks)) return [];
 
   return blocks.map((node, index) => {
-    const isCode = node.type === 'code';
+    const isCode = node.type === 'code' || node.type === 'diagram';
     const sanitizedNode: IASTNode = {
       id: String(node.id || '').trim(),
       type: node.type,
