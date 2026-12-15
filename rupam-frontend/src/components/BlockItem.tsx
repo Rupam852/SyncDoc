@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { markdownToRichHtml, richElementToMarkdown } from '@/lib/richFormat';
+import { formatOrderedMarker } from '@/lib/listFormat';
 import { DEFAULT_MERMAID_CODE, MermaidDiagram } from '@/components/MermaidDiagram';
 import { ASTNode, ASTNodeProps, ASTNodeType, BlockLock, UserPresence } from '@/types/ast';
 import { Badge } from '@/components/ui/badge';
@@ -79,6 +80,17 @@ const BLOCK_TYPE_OPTIONS: Array<{ type: ASTNodeType; label: string; icon: React.
   { type: 'diagram', label: 'Diagram', icon: <Workflow className="h-3.5 w-3.5" /> },
   { type: 'divider', label: 'Divider', icon: <Minus className="h-3.5 w-3.5" /> },
 ];
+
+function isCaretAtStart(el: HTMLElement): boolean {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return false;
+  const range = sel.getRangeAt(0);
+  if (!el.contains(range.startContainer)) return false;
+  const preRange = document.createRange();
+  preRange.selectNodeContents(el);
+  preRange.setEnd(range.startContainer, range.startOffset);
+  return preRange.toString().length === 0;
+}
 
 export const BlockItem = React.memo(function BlockItem({
   node,
@@ -245,6 +257,7 @@ export const BlockItem = React.memo(function BlockItem({
         } else {
           onInsertAfter(node.id, 'list', {
             listType: (node.props?.listType as 'bullet' | 'ordered' | 'check') || 'bullet',
+            listStyle: node.props?.listStyle,
             checked: false,
           });
         }
@@ -257,7 +270,20 @@ export const BlockItem = React.memo(function BlockItem({
       }
     }
 
-    // Backspace on an empty block removes it cleanly (when siblings exist)
+    // Backspace at start of a list item removes the list marker (converts to paragraph)
+    if (
+      e.key === 'Backspace' &&
+      node.type === 'list' &&
+      !readOnly &&
+      !isLockedByOther &&
+      (!node.content || isCaretAtStart(e.currentTarget))
+    ) {
+      e.preventDefault();
+      onChangeType(node.id, 'paragraph');
+      return;
+    }
+
+    // Backspace on an empty non-list block removes it cleanly (when siblings exist)
     if (
       e.key === 'Backspace' &&
       !node.content &&
@@ -472,9 +498,13 @@ export const BlockItem = React.memo(function BlockItem({
                 {node.props?.checked && <CheckSquare className="h-3 w-3" />}
               </button>
             ) : listType === 'ordered' ? (
-              <span className="text-sm font-semibold text-muted-foreground">
-                {orderedNumber ?? index + 1}.
+              <span className="inline-block min-w-[1.25rem] text-sm font-semibold tabular-nums text-muted-foreground">
+                {formatOrderedMarker(orderedNumber ?? index + 1, node.props?.listStyle)}
               </span>
+            ) : node.props?.listStyle === 'circle' ? (
+              <span className="mt-2 block h-1.5 w-1.5 rounded-full border-[1.5px] border-primary/80 bg-transparent" />
+            ) : node.props?.listStyle === 'square' ? (
+              <span className="mt-2 block h-1.5 w-1.5 rounded-[1px] bg-primary/80" />
             ) : (
               <span className="mt-2 block h-1.5 w-1.5 rounded-full bg-primary/80" />
             )}
