@@ -576,3 +576,5 @@ export function useSyncDoc(
     updateCursor,
   };
 }
+
+// CRDT Sync: Y.Doc binary updates broadcast via Socket.IO room.
