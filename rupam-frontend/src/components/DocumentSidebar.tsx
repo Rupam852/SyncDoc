@@ -104,7 +104,13 @@ export function DocumentSidebar({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
-  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [openMenu, setOpenMenu] = useState<{
+    doc: DocumentSummary;
+    left: number;
+    top?: number;
+    bottom?: number;
+  } | null>(null);
+  const openMenuId = openMenu?.doc._id ?? null;
   const [downloadSubPos, setDownloadSubPos] = useState<{
     doc: DocumentSummary;
     top: number;
@@ -114,22 +120,23 @@ export function DocumentSidebar({
   const subMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!openMenuId) {
+    if (!openMenu) {
       setDownloadSubPos(null);
       return;
     }
     const handlePointerDown = (e: MouseEvent) => {
-      const target = e.target as Node;
+      const target = e.target as Element | null;
+      if (target?.closest('[data-menu-trigger="true"]')) return;
       const inMenu = menuRef.current?.contains(target);
       const inSub = subMenuRef.current?.contains(target);
       if (!inMenu && !inSub) {
-        setOpenMenuId(null);
+        setOpenMenu(null);
         setDownloadSubPos(null);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setOpenMenuId(null);
+        setOpenMenu(null);
         setDownloadSubPos(null);
       }
     };
@@ -139,7 +146,7 @@ export function DocumentSidebar({
       document.removeEventListener('mousedown', handlePointerDown);
       document.removeEventListener('keydown', handleKeyDown);
     };
-  }, [openMenuId]);
+  }, [openMenu]);
 
   const isSharedDoc = (d: DocumentSummary) =>
     Boolean(
@@ -272,7 +279,15 @@ export function DocumentSidebar({
       </div>
 
       {/* Document List */}
-      <div className="flex-1 overflow-y-auto p-2.5 space-y-1.5">
+      <div
+        onScroll={() => {
+          if (openMenu) {
+            setOpenMenu(null);
+            setDownloadSubPos(null);
+          }
+        }}
+        className="flex-1 overflow-y-auto p-2.5 space-y-1.5"
+      >
         {loading && documents.length === 0 ? (
           <div className="p-6 text-center text-xs text-muted-foreground">
             Loading documents...
@@ -418,15 +433,32 @@ export function DocumentSidebar({
 
                 {editingId !== doc._id && (
                   <div
-                    ref={openMenuId === doc._id ? menuRef : undefined}
                     className="relative shrink-0"
                     onClick={(e) => e.stopPropagation()}
                   >
                     <button
                       type="button"
+                      data-menu-trigger="true"
                       aria-label={`Actions for ${doc.title}`}
                       aria-expanded={openMenuId === doc._id}
-                      onClick={() => setOpenMenuId((cur) => (cur === doc._id ? null : doc._id))}
+                      onClick={(e) => {
+                        if (openMenuId === doc._id) {
+                          setOpenMenu(null);
+                          setDownloadSubPos(null);
+                          return;
+                        }
+                        const rect = e.currentTarget.getBoundingClientRect();
+                        const menuWidth = 192;
+                        const left = Math.max(8, rect.right - menuWidth);
+                        const spaceBelow = window.innerHeight - rect.bottom;
+                        const openUpward = spaceBelow < 290 && rect.top > spaceBelow;
+                        setDownloadSubPos(null);
+                        setOpenMenu(
+                          openUpward
+                            ? { doc, left, bottom: window.innerHeight - rect.top + 6 }
+                            : { doc, left, top: rect.bottom + 6 }
+                        );
+                      }}
                       className={cn(
                         'rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-card hover:text-foreground cursor-pointer',
                         openMenuId === doc._id
@@ -436,137 +468,6 @@ export function DocumentSidebar({
                     >
                       <MoreVertical className="h-3.5 w-3.5" />
                     </button>
-
-                    {openMenuId === doc._id && (
-                      <div className="absolute right-0 top-8 z-40 w-48 rounded-xl border border-border bg-card p-1.5 shadow-2xl space-y-0.5 animate-soft-fade">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setOpenMenuId(null);
-                            onTogglePin(doc._id);
-                          }}
-                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
-                        >
-                          {doc.isPinned ? (
-                            <>
-                              <PinOff className="h-3.5 w-3.5 text-amber-500" />
-                              Unpin File
-                            </>
-                          ) : (
-                            <>
-                              <Pin className="h-3.5 w-3.5 text-amber-500" />
-                              Pin to Top
-                            </>
-                          )}
-                        </button>
-
-                        {isOwner && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              onOpenShareModal(doc);
-                            }}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
-                          >
-                            <Share2 className="h-3.5 w-3.5 text-primary" />
-                            Share &amp; Access
-                          </button>
-                        )}
-
-                        {canRename && (
-                          <button
-                            type="button"
-                            onMouseEnter={() => setDownloadSubPos(null)}
-                            onClick={() => {
-                              setOpenMenuId(null);
-                              setEditingId(doc._id);
-                              setEditingTitle(doc.title);
-                            }}
-                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
-                          >
-                            <Pencil className="h-3.5 w-3.5" />
-                            Rename
-                          </button>
-                        )}
-
-                        <button
-                          type="button"
-                          onMouseEnter={(e) => {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setDownloadSubPos({
-                              doc,
-                              top: Math.min(rect.top, window.innerHeight - 140),
-                              left: rect.right + 8,
-                            });
-                          }}
-                          onClick={(e) => {
-                            const rect = e.currentTarget.getBoundingClientRect();
-                            setDownloadSubPos((cur) =>
-                              cur?.doc._id === doc._id
-                                ? null
-                                : {
-                                    doc,
-                                    top: Math.min(rect.top, window.innerHeight - 140),
-                                    left: rect.right + 8,
-                                  }
-                            );
-                          }}
-                          className={cn(
-                            'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer',
-                            downloadSubPos?.doc._id === doc._id && 'bg-muted/80'
-                          )}
-                        >
-                          <span className="flex items-center gap-2">
-                            <Download className="h-3.5 w-3.5 text-emerald-500" />
-                            Download
-                          </span>
-                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-                        </button>
-
-                        {canRename && (
-                          <div className="border-t border-border/60 pt-1 mt-1 px-1.5 pb-1">
-                            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                              Icon
-                            </div>
-                            <div className="grid grid-cols-4 gap-1">
-                              {DOC_ICONS.map((ic) => (
-                                <button
-                                  key={ic}
-                                  type="button"
-                                  onClick={() => {
-                                    setOpenMenuId(null);
-                                    onChangeIcon(doc._id, ic);
-                                  }}
-                                  className={cn(
-                                    'rounded-md py-1 text-center text-xs hover:bg-muted cursor-pointer',
-                                    doc.icon === ic && 'bg-primary/15 ring-1 ring-primary/40'
-                                  )}
-                                >
-                                  {ic}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {isOwner && (
-                          <div className="border-t border-border/60 pt-1 mt-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setOpenMenuId(null);
-                                onDeleteDoc(doc._id);
-                              }}
-                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/15 cursor-pointer"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Delete File
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    )}
                   </div>
                 )}
               </div>
@@ -574,6 +475,160 @@ export function DocumentSidebar({
           })
         )}
       </div>
+
+      {/* Floating 3-dot Action Menu (fixed position + auto-flip upward near bottom) */}
+      {openMenu && (() => {
+        const doc = openMenu.doc;
+        const isOwner = doc.myRole === 'owner' || doc.ownerId === identity.id;
+        const canRename = isOwner || doc.myRole === 'full';
+        const openDownloadSub = (el: HTMLButtonElement) => {
+          const rect = el.getBoundingClientRect();
+          const subWidth = 160;
+          const left =
+            rect.right + 8 + subWidth <= window.innerWidth
+              ? rect.right + 8
+              : Math.max(8, rect.left - subWidth - 8);
+          setDownloadSubPos({
+            doc,
+            top: Math.max(8, Math.min(rect.top, window.innerHeight - 140)),
+            left,
+          });
+        };
+        return (
+          <div
+            ref={menuRef}
+            style={{
+              left: openMenu.left,
+              ...(openMenu.top !== undefined ? { top: openMenu.top } : {}),
+              ...(openMenu.bottom !== undefined ? { bottom: openMenu.bottom } : {}),
+            }}
+            className="fixed z-50 w-48 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-border bg-card p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
+          >
+            <button
+              type="button"
+              onMouseEnter={() => setDownloadSubPos(null)}
+              onClick={() => {
+                setOpenMenu(null);
+                onTogglePin(doc._id);
+              }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+            >
+              {doc.isPinned ? (
+                <>
+                  <PinOff className="h-3.5 w-3.5 text-amber-500" />
+                  Unpin File
+                </>
+              ) : (
+                <>
+                  <Pin className="h-3.5 w-3.5 text-amber-500" />
+                  Pin to Top
+                </>
+              )}
+            </button>
+
+            {isOwner && (
+              <button
+                type="button"
+                onMouseEnter={() => setDownloadSubPos(null)}
+                onClick={() => {
+                  setOpenMenu(null);
+                  onOpenShareModal(doc);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+              >
+                <Share2 className="h-3.5 w-3.5 text-primary" />
+                Share &amp; Access
+              </button>
+            )}
+
+            {canRename && (
+              <button
+                type="button"
+                onMouseEnter={() => setDownloadSubPos(null)}
+                onClick={() => {
+                  setOpenMenu(null);
+                  setEditingId(doc._id);
+                  setEditingTitle(doc.title);
+                }}
+                className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                Rename
+              </button>
+            )}
+
+            <button
+              type="button"
+              onMouseEnter={(e) => openDownloadSub(e.currentTarget)}
+              onClick={(e) => {
+                if (downloadSubPos?.doc._id === doc._id) {
+                  setDownloadSubPos(null);
+                } else {
+                  openDownloadSub(e.currentTarget);
+                }
+              }}
+              className={cn(
+                'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer',
+                downloadSubPos?.doc._id === doc._id && 'bg-muted/80'
+              )}
+            >
+              <span className="flex items-center gap-2">
+                <Download className="h-3.5 w-3.5 text-emerald-500" />
+                Download
+              </span>
+              <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+            </button>
+
+            {canRename && (
+              <div
+                onMouseEnter={() => setDownloadSubPos(null)}
+                className="border-t border-border/60 pt-1 mt-1 px-1.5 pb-1"
+              >
+                <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Icon
+                </div>
+                <div className="grid grid-cols-4 gap-1">
+                  {DOC_ICONS.map((ic) => (
+                    <button
+                      key={ic}
+                      type="button"
+                      onClick={() => {
+                        setOpenMenu(null);
+                        onChangeIcon(doc._id, ic);
+                      }}
+                      className={cn(
+                        'rounded-md py-1 text-center text-xs hover:bg-muted cursor-pointer',
+                        doc.icon === ic && 'bg-primary/15 ring-1 ring-primary/40'
+                      )}
+                    >
+                      {ic}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {isOwner && (
+              <div
+                onMouseEnter={() => setDownloadSubPos(null)}
+                className="border-t border-border/60 pt-1 mt-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenMenu(null);
+                    onDeleteDoc(doc._id);
+                  }}
+                  className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/15 cursor-pointer"
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  Delete File
+                </button>
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* Floating Download Format Submenu (fixed position so sidebar scroll never clips it) */}
       {downloadSubPos && (
@@ -587,7 +642,7 @@ export function DocumentSidebar({
             onClick={() => {
               onDownloadDoc(downloadSubPos.doc, 'doc');
               setDownloadSubPos(null);
-              setOpenMenuId(null);
+              setOpenMenu(null);
             }}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
           >
@@ -599,7 +654,7 @@ export function DocumentSidebar({
             onClick={() => {
               onDownloadDoc(downloadSubPos.doc, 'pdf');
               setDownloadSubPos(null);
-              setOpenMenuId(null);
+              setOpenMenu(null);
             }}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
           >
@@ -611,7 +666,7 @@ export function DocumentSidebar({
             onClick={() => {
               onDownloadDoc(downloadSubPos.doc, 'html');
               setDownloadSubPos(null);
-              setOpenMenuId(null);
+              setOpenMenu(null);
             }}
             className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
           >
