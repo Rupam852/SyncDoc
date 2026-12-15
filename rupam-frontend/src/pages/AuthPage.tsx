@@ -256,6 +256,16 @@ export function AuthPage({
     if (nextMode !== 'login') setSuccessMsg(null);
   };
 
+  const fetchWithTimeout = async (url: string, init: RequestInit, timeoutMs = 20000) => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...init, signal: controller.signal });
+    } finally {
+      window.clearTimeout(timer);
+    }
+  };
+
   const handleResendOtp = async () => {
     if (resendCooldown > 0 || loading) return;
     setError(null);
@@ -265,7 +275,7 @@ export function AuthPage({
       const endpoint =
         mode === 'signup' ? '/api/auth/register/send-otp' : '/api/auth/forgot-password/send-otp';
       const body = mode === 'signup' ? { name, email, password } : { email };
-      const res = await fetch(`${API_BASE}${endpoint}`, {
+      const res = await fetchWithTimeout(`${API_BASE}${endpoint}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
@@ -298,7 +308,7 @@ export function AuthPage({
         }
         setLoading(true);
         try {
-          const res = await fetch(`${API_BASE}/api/auth/register/send-otp`, {
+          const res = await fetchWithTimeout(`${API_BASE}/api/auth/register/send-otp`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ name, email, password }),
@@ -354,7 +364,7 @@ export function AuthPage({
         if (!otpSent) {
           setLoading(true);
           try {
-            const res = await fetch(`${API_BASE}/api/auth/forgot-password/send-otp`, {
+            const res = await fetchWithTimeout(`${API_BASE}/api/auth/forgot-password/send-otp`, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ email }),
