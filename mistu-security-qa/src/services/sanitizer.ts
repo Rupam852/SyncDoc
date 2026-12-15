@@ -79,3 +79,5 @@ export function escapeHtml(str: string): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+// XSS Guard: DOMPurify sanitizes exported HTML before download.
