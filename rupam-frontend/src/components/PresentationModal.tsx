@@ -107,7 +107,7 @@ export function PresentationModal({
 
       {/* Slide Content (shrink-0 prevents card from shrinking and spilling text outside its border) */}
       <main className="flex flex-1 min-h-0 flex-col overflow-y-auto px-4 py-6 sm:px-8 sm:py-10">
-        <div className="mx-auto my-auto w-full max-w-4xl shrink-0 min-h-[420px] rounded-3xl border border-border/80 bg-background p-6 sm:p-12 shadow-2xl space-y-6 break-words">
+        <div className="mx-auto my-auto w-full max-w-4xl shrink-0 min-h-[420px] rounded-3xl border border-border/80 bg-white dark:bg-slate-900 text-foreground p-6 sm:p-12 shadow-2xl space-y-6 break-words">
           <h1 className="text-2xl sm:text-4xl font-bold tracking-tight border-b border-border/70 pb-4">
             {activeSlide.heading}
           </h1>
@@ -142,13 +142,22 @@ export function PresentationModal({
                     );
                   }
                   if (node.type === 'code') {
+                    const lang = String(node.props?.language || 'code');
                     return (
-                      <pre
+                      <div
                         key={node.id}
-                        className="overflow-x-auto rounded-2xl bg-slate-950 p-4 font-mono text-sm text-slate-100"
+                        className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950"
                       >
-                        <code>{node.content}</code>
-                      </pre>
+                        <div className="flex items-center justify-between border-b border-slate-800/80 px-4 py-2 text-xs text-slate-400">
+                          <span className="font-mono">&lt;/&gt; Code Block</span>
+                          <span className="rounded-md bg-slate-800/90 px-2 py-0.5 font-mono text-[11px] text-slate-200">
+                            {lang}
+                          </span>
+                        </div>
+                        <pre className="overflow-x-auto p-4 font-mono text-sm text-slate-100">
+                          <code>{node.content}</code>
+                        </pre>
+                      </div>
                     );
                   }
                   if (node.type === 'heading') {
@@ -165,7 +174,7 @@ export function PresentationModal({
                       <blockquote
                         key={node.id}
                         className={cn(
-                          'border-l-4 border-primary pl-4 py-1 text-base sm:text-lg italic text-muted-foreground',
+                          'border-l-4 border-primary bg-muted/40 rounded-r-xl pl-4 pr-4 py-2.5 text-base sm:text-lg italic text-muted-foreground',
                           alignClass
                         )}
                         dangerouslySetInnerHTML={{ __html: markdownToRichHtml(node.content) }}
@@ -212,6 +221,9 @@ export function PresentationModal({
                         />
                       </div>
                     );
+                  }
+                  if (node.type === 'paragraph' && !node.content.trim()) {
+                    return null;
                   }
                   return (
                     <p
