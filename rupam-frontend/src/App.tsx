@@ -607,6 +607,26 @@ function Workspace({
     }
   };
 
+  const handleDownloadDoc = async (doc: DocumentSummary, format: 'doc' | 'pdf' | 'html') => {
+    try {
+      const res = await fetch(`${API_BASE}/api/documents/${doc._id}/export/${format}`, {
+        headers: { ...getAuthHeaders() },
+      });
+      if (!res.ok) return;
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${doc.slug || 'syncdoc'}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      console.error('Download failed:', err);
+    }
+  };
+
   const handleQuickInsert = (type: ASTNodeType, props?: ASTNodeProps) => {
     const lastBlockId = blocks.length > 0 ? blocks[blocks.length - 1].id : null;
     const newId = insertBlockAfter(lastBlockId, type, props);
@@ -650,6 +670,7 @@ function Workspace({
           onRenameDoc={handleRenameDoc}
           onTogglePin={handleTogglePin}
           onChangeIcon={handleChangeIcon}
+          onDownloadDoc={handleDownloadDoc}
           onOpenShareModal={(doc) => setShareModalDoc(doc)}
           onOpenJoinModal={() => setJoinModalOpen(true)}
           onLogout={() => setSignOutConfirmOpen(true)}
