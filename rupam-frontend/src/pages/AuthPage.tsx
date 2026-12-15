@@ -184,7 +184,17 @@ export function AuthPage({
         width: String(btnWidth),
         text: 'continue_with',
       });
-      setGoogleIframeReady(true);
+
+      const iframe = el.querySelector('iframe');
+      if (iframe) {
+        const markReady = () => {
+          if (!cancelled) setGoogleIframeReady(true);
+        };
+        iframe.addEventListener('load', markReady, { once: true });
+        window.setTimeout(markReady, 1200);
+      } else {
+        setGoogleIframeReady(true);
+      }
     };
 
     initAndRender();
@@ -480,7 +490,7 @@ export function AuthPage({
 
       {/* Auth Card */}
       <main className="flex flex-1 items-start justify-center px-4 pt-3 pb-10 sm:pt-10">
-        <div className="w-full max-w-md rounded-3xl border border-border/80 glass-surface p-5 sm:p-8 shadow-2xl space-y-5">
+        <div className="w-full max-w-md rounded-3xl border border-border/80 bg-card/95 p-5 sm:p-8 shadow-2xl space-y-5">
           <div className="text-center space-y-2">
             <div className="group inline-flex items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 p-2.5 shadow-xs">
               <SyncDocLogo animated className="h-9 w-9" />
@@ -616,10 +626,19 @@ export function AuthPage({
                 <div className="h-[44px] w-full rounded-full bg-muted/60 animate-pulse" />
               ) : googleClientId ? (
                 <div className="relative flex min-h-[44px] w-full items-center justify-center">
-                  {!googleIframeReady && (
-                    <div className="absolute inset-0 h-[44px] w-full rounded-full bg-muted/60 animate-pulse" />
-                  )}
-                  <div ref={googleBtnRef} className="flex w-full justify-center" />
+                  <div
+                    className={cn(
+                      'pointer-events-none absolute inset-0 h-[44px] w-full rounded-full bg-muted/60 animate-pulse transition-opacity duration-200',
+                      googleIframeReady ? 'opacity-0' : 'opacity-100'
+                    )}
+                  />
+                  <div
+                    ref={googleBtnRef}
+                    className={cn(
+                      'flex w-full justify-center transition-opacity duration-200',
+                      googleIframeReady ? 'opacity-100' : 'opacity-0'
+                    )}
+                  />
                 </div>
               ) : (
                 <Button
