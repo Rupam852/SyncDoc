@@ -10,15 +10,19 @@ import {
   Info,
   Lock,
   Mail,
+  Maximize2,
   Menu,
+  Minimize2,
   Moon,
   PanelRight,
   Plus,
+  Presentation,
   Quote,
   Share2,
   Sun,
   Wifi,
   WifiOff,
+  Workflow,
 } from 'lucide-react';
 import { ASTNode, ASTNodeProps, ASTNodeType, CollaboratorIdentity, DocumentSummary } from '@/types/ast';
 import { useSyncDoc } from '@/hooks/useSyncDoc';
@@ -33,6 +37,7 @@ import { SignInOverlay } from '@/components/SignInOverlay';
 import { DesktopOnlyGate } from '@/components/DesktopOnlyGate';
 import { ShareModal } from '@/components/ShareModal';
 import { JoinShareModal } from '@/components/JoinShareModal';
+import { PresentationModal } from '@/components/PresentationModal';
 import { EditorCanvasSkeleton, WorkspaceSkeleton } from '@/components/WorkspaceSkeleton';
 import { LandingPage } from '@/pages/LandingPage';
 import { AuthPage } from '@/pages/AuthPage';
@@ -79,6 +84,8 @@ function Workspace({
     link: false,
   });
   const [pageMode, setPageMode] = useState<'pages' | 'pageless'>('pages');
+  const [zenMode, setZenMode] = useState(false);
+  const [presentOpen, setPresentOpen] = useState(false);
   const [switchingDoc, setSwitchingDoc] = useState(false);
   const switchTimerRef = useRef<number | null>(null);
 
@@ -569,6 +576,37 @@ function Workspace({
     [blocks, deleteBlock]
   );
 
+  const handleTogglePin = async (id: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/documents/${id}/pin`, {
+        method: 'PATCH',
+        headers: { ...getAuthHeaders() },
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { isPinned: boolean };
+      setDocuments((prev) => {
+        const updated = prev.map((d) => (d._id === id ? { ...d, isPinned: data.isPinned } : d));
+        return [...updated].sort((a, b) => Number(Boolean(b.isPinned)) - Number(Boolean(a.isPinned)));
+      });
+    } catch (err) {
+      console.error('Toggle pin failed:', err);
+    }
+  };
+
+  const handleChangeIcon = async (id: string, nextIcon: string) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/documents/${id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ icon: nextIcon }),
+      });
+      if (!res.ok) return;
+      setDocuments((prev) => prev.map((d) => (d._id === id ? { ...d, icon: nextIcon } : d)));
+    } catch (err) {
+      console.error('Icon update failed:', err);
+    }
+  };
+
   const handleQuickInsert = (type: ASTNodeType, props?: ASTNodeProps) => {
     const lastBlockId = blocks.length > 0 ? blocks[blocks.length - 1].id : null;
     const newId = insertBlockAfter(lastBlockId, type, props);
@@ -596,8 +634,8 @@ function Workspace({
 
   return (
     <div className="flex h-screen w-screen overflow-hidden text-foreground">
-      {/* Left Document Browser */}
-      {sidebarOpen && (
+      {/* Left Document Browser (hidden in Zen Mode) */}
+      {sidebarOpen && !zenMode && (
         <DocumentSidebar
           documents={documents}
           activeDocId={activeDocId}
@@ -610,6 +648,8 @@ function Workspace({
             setDeleteConfirmDoc(target);
           }}
           onRenameDoc={handleRenameDoc}
+          onTogglePin={handleTogglePin}
+          onChangeIcon={handleChangeIcon}
           onOpenShareModal={(doc) => setShareModalDoc(doc)}
           onOpenJoinModal={() => setJoinModalOpen(true)}
           onLogout={() => setSignOutConfirmOpen(true)}
@@ -774,6 +814,31 @@ function Workspace({
               )}
             </div>
 
+            {activeDoc && !isPausedPrivate && (
+              <>
+                <Button
+                  variant={zenMode ? 'secondary' : 'ghost'}
+                  size="sm"
+                  onClick={() => setZenMode((v) => !v)}
+                  title={zenMode ? 'Exit Zen Focus Mode' : 'Zen Focus Mode'}
+                  className="h-8 rounded-lg text-xs"
+                >
+                  {zenMode ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
+                  <span className="hidden lg:inline">{zenMode ? 'Exit Zen' : 'Zen'}</span>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPresentOpen(true)}
+                  title="Present document as slides"
+                  className="h-8 rounded-lg text-xs"
+                >
+                  <Presentation className="h-3.5 w-3.5 text-primary" />
+                  <span className="hidden lg:inline">Present</span>
+                </Button>
+              </>
+            )}
+
             <Button
               variant="ghost"
               size="icon"
@@ -890,8 +955,12 @@ function Workspace({
             >
               {/* Document Title */}
               <div className="flex items-center gap-3.5 border-b border-border/70 pb-4">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-xs">
-                  <FileText className="h-5 w-5" />
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary text-lg shadow-xs">
+                  {activeDoc?.icon && activeDoc.icon !== '📄' ? (
+                    <span aria-hidden="true">{activeDoc.icon}</span>
+                  ) : (
+                    <FileText className="h-5 w-5" />
+                  )}
                 </div>
                 <input
                   type="text"
@@ -975,6 +1044,10 @@ function Workspace({
                     <Info className="h-3.5 w-3.5" />
                     Callout
                   </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleQuickInsert('diagram')}>
+                    <Workflow className="h-3.5 w-3.5 text-emerald-500" />
+                    Diagram
+                  </Button>
                 </div>
               )}
 
@@ -990,15 +1063,23 @@ function Workspace({
         </main>
       </div>
 
-      {/* Right AST & Sync Inspector (hidden when file is paused/private) */}
+      {/* Right AST & Sync Inspector (hidden in Zen Mode or when file is paused/private) */}
       <ASTInspectorDrawer
-        open={inspectorOpen && !isPausedPrivate}
+        open={inspectorOpen && !zenMode && !isPausedPrivate}
         docId={activeDocId}
         loading={switchingDoc}
         blocks={blocks}
         presence={presence}
         locks={locks}
         onClose={() => setInspectorOpen(false)}
+      />
+
+      <PresentationModal
+        open={presentOpen}
+        title={title || activeDoc?.title || 'Untitled Document'}
+        icon={activeDoc?.icon || '📄'}
+        blocks={blocks}
+        onClose={() => setPresentOpen(false)}
       />
 
       {/* Mobile Workspace Gate (< 768px) */}
