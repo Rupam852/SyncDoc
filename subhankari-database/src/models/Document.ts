@@ -7,7 +7,8 @@ export type ASTNodeType =
   | 'list'
   | 'blockquote'
   | 'callout'
-  | 'divider';
+  | 'divider'
+  | 'diagram';
 
 export interface IASTNodeProps {
   level?: 1 | 2 | 3;
@@ -63,6 +64,7 @@ export interface ISyncDocument extends MongooseDocument {
   defaultShareRole: ShareRole;
   sharedWith: ISharedUser[];
   blockedUsers: IBlockedUser[];
+  pinnedBy: string[];
   createdBy: string;
   tags: string[];
   createdAt: Date;
@@ -77,6 +79,7 @@ const VALID_NODE_TYPES: ASTNodeType[] = [
   'blockquote',
   'callout',
   'divider',
+  'diagram',
 ];
 
 const MAX_AST_DEPTH = 8;
@@ -217,6 +220,10 @@ const SyncDocumentSchema = new Schema<ISyncDocument>(
           { _id: false }
         ),
       ],
+      default: [],
+    },
+    pinnedBy: {
+      type: [String],
       default: [],
     },
     createdBy: {

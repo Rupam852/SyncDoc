@@ -15,9 +15,11 @@ import {
   Sparkles,
   Trash2,
   Type,
+  Workflow,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { markdownToRichHtml, richElementToMarkdown } from '@/lib/richFormat';
+import { DEFAULT_MERMAID_CODE, MermaidDiagram } from '@/components/MermaidDiagram';
 import { ASTNode, ASTNodeProps, ASTNodeType, BlockLock, UserPresence } from '@/types/ast';
 import { Badge } from '@/components/ui/badge';
 
@@ -63,6 +65,7 @@ const SLASH_COMMANDS: SlashCommandOption[] = [
   { id: 'code', label: 'Code block', desc: 'Monospace syntax block', type: 'code' },
   { id: 'quote', label: 'Quote', desc: 'Highlighted blockquote', type: 'blockquote' },
   { id: 'callout', label: 'Callout', desc: 'Info notice banner', type: 'callout' },
+  { id: 'diagram', label: 'Diagram', desc: 'Live Mermaid flowchart', type: 'diagram' },
   { id: 'divider', label: 'Divider', desc: 'Horizontal page separator', type: 'divider' },
 ];
 
@@ -73,6 +76,7 @@ const BLOCK_TYPE_OPTIONS: Array<{ type: ASTNodeType; label: string; icon: React.
   { type: 'list', label: 'List', icon: <List className="h-3.5 w-3.5" /> },
   { type: 'blockquote', label: 'Quote', icon: <Quote className="h-3.5 w-3.5" /> },
   { type: 'callout', label: 'Callout', icon: <Info className="h-3.5 w-3.5" /> },
+  { type: 'diagram', label: 'Diagram', icon: <Workflow className="h-3.5 w-3.5" /> },
   { type: 'divider', label: 'Divider', icon: <Minus className="h-3.5 w-3.5" /> },
 ];
 
@@ -103,6 +107,7 @@ export const BlockItem = React.memo(function BlockItem({
   const lastSyncedMdRef = useRef<string>(node.content);
   const [slashQuery, setSlashQuery] = useState<string | null>(null);
   const [slashIndex, setSlashIndex] = useState(0);
+  const [diagramEditOpen, setDiagramEditOpen] = useState(true);
 
   const filteredSlashCommands = useMemo(() => {
     if (slashQuery === null) return [];
@@ -321,6 +326,53 @@ export const BlockItem = React.memo(function BlockItem({
       return (
         <div className="py-3">
           <hr className="border-t-2 border-border" />
+        </div>
+      );
+    }
+
+    if (node.type === 'diagram') {
+      const diagramCode = node.content || DEFAULT_MERMAID_CODE;
+      return (
+        <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950 text-slate-100 shadow-xs">
+          <div className="flex items-center justify-between border-b border-slate-800/80 bg-slate-900/90 px-3 py-1.5 text-xs text-slate-400">
+            <span className="flex items-center gap-1.5 font-mono">
+              <Workflow className="h-3.5 w-3.5 text-emerald-400" />
+              Mermaid Diagram
+            </span>
+            {!readOnly && (
+              <button
+                type="button"
+                onClick={() => setDiagramEditOpen((v) => !v)}
+                className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-medium text-slate-200 hover:bg-slate-700 cursor-pointer"
+              >
+                {diagramEditOpen ? 'Hide Source' : 'Edit Source'}
+              </button>
+            )}
+          </div>
+          <div className="p-4 bg-slate-950/80">
+            <MermaidDiagram code={diagramCode} />
+          </div>
+          {diagramEditOpen && !readOnly && (
+            <textarea
+              ref={textareaRef}
+              data-block-id={node.id}
+              value={node.content}
+              readOnly={isDisabled}
+              onFocus={(e) => !readOnly && onFocusBlock(node.id, e.currentTarget)}
+              onBlur={() => {
+                setSlashQuery(null);
+                onBlurBlock(node.id);
+              }}
+              onSelect={handleSelectOrKey}
+              onKeyUp={handleSelectOrKey}
+              onKeyDown={handleTextareaKeyDown}
+              onChange={(e) => handleTextareaChange(e.target.value)}
+              placeholder={DEFAULT_MERMAID_CODE}
+              rows={3}
+              spellCheck={false}
+              className="w-full resize-none border-t border-slate-800/80 bg-slate-900/60 p-3 font-mono text-xs leading-relaxed text-slate-200 placeholder:text-slate-500 focus:outline-none"
+            />
+          )}
         </div>
       );
     }

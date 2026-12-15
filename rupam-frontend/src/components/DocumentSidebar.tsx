@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Eye,
@@ -6,7 +6,10 @@ import {
   FileText,
   KeyRound,
   LogOut,
+  MoreVertical,
   Pencil,
+  Pin,
+  PinOff,
   Search,
   Share2,
   Shield,
@@ -29,12 +32,15 @@ interface DocumentSidebarProps {
   onCreateDoc: (title: string) => void;
   onDeleteDoc: (id: string) => void;
   onRenameDoc: (id: string, title: string) => void;
+  onTogglePin: (id: string) => void;
+  onChangeIcon: (id: string, icon: string) => void;
   onOpenShareModal: (doc: DocumentSummary) => void;
   onOpenJoinModal: () => void;
   onLogout: () => void;
 }
 
 type DocFilter = 'all' | 'mine' | 'shared';
+const DOC_ICONS = ['📄', '📝', '🚀', '💡', '📊', '🔒', '⚡', '🎯'];
 
 function formatRelativeTime(iso: string): string {
   const diffSec = Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 1000));
@@ -80,6 +86,8 @@ export function DocumentSidebar({
   onCreateDoc,
   onDeleteDoc,
   onRenameDoc,
+  onTogglePin,
+  onChangeIcon,
   onOpenShareModal,
   onOpenJoinModal,
   onLogout,
@@ -90,6 +98,26 @@ export function DocumentSidebar({
   const [avatarFailed, setAvatarFailed] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const menuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!openMenuId) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setOpenMenuId(null);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpenMenuId(null);
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [openMenuId]);
 
   const isSharedDoc = (d: DocumentSummary) =>
     Boolean(
@@ -271,8 +299,12 @@ export function DocumentSidebar({
                 />
 
                 <div className="flex min-w-0 flex-1 items-center gap-2.5 pl-2">
-                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary text-xs">
-                    <FileText className="h-3.5 w-3.5" />
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-primary/20 bg-primary/10 text-primary text-sm">
+                    {doc.icon && doc.icon !== '📄' ? (
+                      <span aria-hidden="true">{doc.icon}</span>
+                    ) : (
+                      <FileText className="h-3.5 w-3.5" />
+                    )}
                   </div>
 
                   <div className="min-w-0 flex-1">
@@ -311,6 +343,12 @@ export function DocumentSidebar({
                     ) : (
                       <>
                         <div className="flex items-center gap-1.5 min-w-0">
+                          {doc.isPinned && (
+                            <Pin
+                              aria-label="Pinned document"
+                              className="h-3 w-3 shrink-0 text-amber-500 fill-amber-500/30"
+                            />
+                          )}
                           <span className="truncate text-xs font-semibold leading-tight">
                             {doc.title}
                           </span>
@@ -357,46 +395,120 @@ export function DocumentSidebar({
                 </div>
 
                 {editingId !== doc._id && (
-                  <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                    {isOwner && (
-                      <button
-                        type="button"
-                        title="Share & Access Control"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onOpenShareModal(doc);
-                        }}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-primary cursor-pointer"
-                      >
-                        <Share2 className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    {canRename && (
-                      <button
-                        type="button"
-                        title="Rename document"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setEditingId(doc._id);
-                          setEditingTitle(doc.title);
-                        }}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-card hover:text-foreground cursor-pointer"
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                      </button>
-                    )}
-                    {isOwner && (
-                      <button
-                        type="button"
-                        title="Delete document"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDeleteDoc(doc._id);
-                        }}
-                        className="rounded-md p-1 text-muted-foreground hover:bg-destructive/15 hover:text-destructive cursor-pointer"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                  <div
+                    ref={openMenuId === doc._id ? menuRef : undefined}
+                    className="relative shrink-0"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      aria-label={`Actions for ${doc.title}`}
+                      aria-expanded={openMenuId === doc._id}
+                      onClick={() => setOpenMenuId((cur) => (cur === doc._id ? null : doc._id))}
+                      className={cn(
+                        'rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-card hover:text-foreground cursor-pointer',
+                        openMenuId === doc._id
+                          ? 'bg-card text-foreground opacity-100'
+                          : 'opacity-70 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100'
+                      )}
+                    >
+                      <MoreVertical className="h-3.5 w-3.5" />
+                    </button>
+
+                    {openMenuId === doc._id && (
+                      <div className="absolute right-0 top-8 z-40 w-48 rounded-xl border border-border bg-card p-1.5 shadow-2xl space-y-0.5 animate-soft-fade">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOpenMenuId(null);
+                            onTogglePin(doc._id);
+                          }}
+                          className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+                        >
+                          {doc.isPinned ? (
+                            <>
+                              <PinOff className="h-3.5 w-3.5 text-amber-500" />
+                              Unpin File
+                            </>
+                          ) : (
+                            <>
+                              <Pin className="h-3.5 w-3.5 text-amber-500" />
+                              Pin to Top
+                            </>
+                          )}
+                        </button>
+
+                        {isOwner && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              onOpenShareModal(doc);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+                          >
+                            <Share2 className="h-3.5 w-3.5 text-primary" />
+                            Share &amp; Access
+                          </button>
+                        )}
+
+                        {canRename && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOpenMenuId(null);
+                              setEditingId(doc._id);
+                              setEditingTitle(doc.title);
+                            }}
+                            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                            Rename
+                          </button>
+                        )}
+
+                        {canRename && (
+                          <div className="border-t border-border/60 pt-1 mt-1 px-1.5 pb-1">
+                            <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                              Icon
+                            </div>
+                            <div className="grid grid-cols-4 gap-1">
+                              {DOC_ICONS.map((ic) => (
+                                <button
+                                  key={ic}
+                                  type="button"
+                                  onClick={() => {
+                                    setOpenMenuId(null);
+                                    onChangeIcon(doc._id, ic);
+                                  }}
+                                  className={cn(
+                                    'rounded-md py-1 text-center text-xs hover:bg-muted cursor-pointer',
+                                    doc.icon === ic && 'bg-primary/15 ring-1 ring-primary/40'
+                                  )}
+                                >
+                                  {ic}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {isOwner && (
+                          <div className="border-t border-border/60 pt-1 mt-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setOpenMenuId(null);
+                                onDeleteDoc(doc._id);
+                              }}
+                              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-destructive hover:bg-destructive/15 cursor-pointer"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Delete File
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     )}
                   </div>
                 )}

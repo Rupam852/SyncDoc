@@ -60,6 +60,10 @@ function renderNodeToHtml(node: IASTNode, depth = 0): string {
     }
     case 'divider':
       return `<hr data-block-id="${safeId}" />`;
+    case 'diagram': {
+      const code = escapeHtml(sanitizeBlockContent(node.content, true));
+      return `<pre class="code-block" data-block-id="${safeId}" data-lang="mermaid"><code>${code}</code></pre>${childrenHtml}`;
+    }
     default: {
       const text = renderInlineMarkdown(node.content);
       return `<p data-block-id="${safeId}">${text}</p>${childrenHtml}`;

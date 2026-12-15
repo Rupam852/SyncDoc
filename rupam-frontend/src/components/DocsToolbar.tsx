@@ -84,7 +84,7 @@ export function DocsToolbar({
 }: DocsToolbarProps) {
   const styleKey = getStyleKey(activeBlock);
   const currentAlign = (activeBlock?.props?.align as 'left' | 'center' | 'right' | undefined) || 'left';
-  const isCodeBlock = activeBlock?.type === 'code';
+  const isCodeBlock = activeBlock?.type === 'code' || activeBlock?.type === 'diagram';
   const disableInlineFormat = readOnly || !activeBlock || isCodeBlock;
   const [linkOpen, setLinkOpen] = useState(false);
   const [linkText, setLinkText] = useState('');
@@ -179,6 +179,7 @@ export function DocsToolbar({
               <option value="blockquote">Quote</option>
               <option value="callout">Callout</option>
               <option value="code">Code block</option>
+              <option value="diagram">Mermaid diagram</option>
               <option value="divider">Divider</option>
             </select>
           </div>

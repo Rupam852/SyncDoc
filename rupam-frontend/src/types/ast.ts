@@ -5,7 +5,8 @@ export type ASTNodeType =
   | 'list'
   | 'blockquote'
   | 'callout'
-  | 'divider';
+  | 'divider'
+  | 'diagram';
 
 export interface ASTNodeProps {
   level?: 1 | 2 | 3;
@@ -63,6 +64,7 @@ export interface DocumentSummary {
   sharedWith?: SharedUser[];
   blockedUsers?: BlockedUser[];
   sharedCount?: number;
+  isPinned?: boolean;
   createdBy: string;
   tags: string[];
   blockCount: number;
