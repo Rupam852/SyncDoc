@@ -4,18 +4,26 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  Check,
   CheckSquare,
+  ChevronDown,
   Code,
   FileSpreadsheet,
+  GitBranch,
+  Heading1,
+  Heading2,
+  Heading3,
   Italic,
   Link2,
   List,
   ListOrdered,
   Maximize2,
+  MessageSquare,
   Minus,
   Quote,
   Redo2,
   Strikethrough,
+  Type,
   Undo2,
 } from 'lucide-react';
 import { ASTNode, ASTNodeProps, ASTNodeType } from '@/types/ast';
@@ -90,6 +98,68 @@ export function DocsToolbar({
   const [linkText, setLinkText] = useState('');
   const [linkUrl, setLinkUrl] = useState('https://');
   const linkPopoverRef = useRef<HTMLDivElement | null>(null);
+  const [styleMenuPos, setStyleMenuPos] = useState<{ top: number; left: number } | null>(null);
+  const styleTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const styleMenuRef = useRef<HTMLDivElement | null>(null);
+
+  const styleGroups = [
+    {
+      label: 'Text',
+      items: [
+        { value: 'paragraph', label: 'Normal text', icon: Type, previewClass: 'text-xs font-medium' },
+        { value: 'heading-1', label: 'Heading 1', icon: Heading1, previewClass: 'text-sm font-bold' },
+        { value: 'heading-2', label: 'Heading 2', icon: Heading2, previewClass: 'text-[13px] font-semibold' },
+        { value: 'heading-3', label: 'Heading 3', icon: Heading3, previewClass: 'text-xs font-semibold' },
+      ],
+    },
+    {
+      label: 'Lists',
+      items: [
+        { value: 'list-bullet', label: 'Bulleted list', icon: List, previewClass: 'text-xs font-medium' },
+        { value: 'list-ordered', label: 'Numbered list', icon: ListOrdered, previewClass: 'text-xs font-medium' },
+        { value: 'list-check', label: 'Checklist', icon: CheckSquare, previewClass: 'text-xs font-medium' },
+      ],
+    },
+    {
+      label: 'Blocks',
+      items: [
+        { value: 'blockquote', label: 'Quote', icon: Quote, previewClass: 'text-xs font-medium' },
+        { value: 'callout', label: 'Callout', icon: MessageSquare, previewClass: 'text-xs font-medium' },
+        { value: 'code', label: 'Code block', icon: Code, previewClass: 'text-xs font-medium' },
+        { value: 'diagram', label: 'Mermaid diagram', icon: GitBranch, previewClass: 'text-xs font-medium' },
+        { value: 'divider', label: 'Divider', icon: Minus, previewClass: 'text-xs font-medium' },
+      ],
+    },
+  ];
+  const currentStyleItem =
+    styleGroups.flatMap((g) => g.items).find((item) => item.value === styleKey) ||
+    styleGroups[0].items[0];
+  const CurrentStyleIcon = currentStyleItem.icon;
+
+  useEffect(() => {
+    if (!styleMenuPos) return;
+    const onDown = (e: MouseEvent | TouchEvent) => {
+      const target = e.target as Node;
+      if (
+        styleMenuRef.current?.contains(target) ||
+        styleTriggerRef.current?.contains(target)
+      ) {
+        return;
+      }
+      setStyleMenuPos(null);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setStyleMenuPos(null);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('touchstart', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('touchstart', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [styleMenuPos]);
 
   useEffect(() => {
     if (!linkOpen) return;
@@ -162,26 +232,95 @@ export function DocsToolbar({
 
           {/* Text / Block Style Dropdown */}
           <div className="pr-1.5 border-r border-border/60">
-            <select
+            <button
+              ref={styleTriggerRef}
+              type="button"
               aria-label="Text style"
+              aria-expanded={Boolean(styleMenuPos)}
               disabled={readOnly}
-              value={styleKey}
-              onChange={(e) => handleStyleSelect(e.target.value)}
-              className="h-7 rounded-md border border-border/70 bg-background/70 px-2 text-xs font-medium text-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50"
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                if (styleMenuPos) {
+                  setStyleMenuPos(null);
+                  return;
+                }
+                const rect = styleTriggerRef.current?.getBoundingClientRect();
+                if (!rect) return;
+                setStyleMenuPos({
+                  top: rect.bottom + 6,
+                  left: Math.min(rect.left, window.innerWidth - 232),
+                });
+              }}
+              className="flex h-7 items-center gap-1.5 rounded-lg border border-border/70 bg-background/80 px-2.5 text-xs font-medium text-foreground transition-colors hover:bg-muted/70 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-50 cursor-pointer"
             >
-              <option value="paragraph">Normal text</option>
-              <option value="heading-1">Heading 1</option>
-              <option value="heading-2">Heading 2</option>
-              <option value="heading-3">Heading 3</option>
-              <option value="list-bullet">Bulleted list</option>
-              <option value="list-ordered">Numbered list</option>
-              <option value="list-check">Checklist</option>
-              <option value="blockquote">Quote</option>
-              <option value="callout">Callout</option>
-              <option value="code">Code block</option>
-              <option value="diagram">Mermaid diagram</option>
-              <option value="divider">Divider</option>
-            </select>
+              <CurrentStyleIcon className="h-3.5 w-3.5 text-primary shrink-0" />
+              <span className="truncate max-w-[7.5rem]">{currentStyleItem.label}</span>
+              <ChevronDown
+                className={cn(
+                  'h-3.5 w-3.5 text-muted-foreground transition-transform duration-150 shrink-0',
+                  styleMenuPos && 'rotate-180'
+                )}
+              />
+            </button>
+
+            {styleMenuPos && (
+              <div
+                ref={styleMenuRef}
+                style={{ top: styleMenuPos.top, left: styleMenuPos.left }}
+                className="fixed z-50 w-56 max-h-[min(26rem,calc(100vh-5rem))] overflow-y-auto rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 text-foreground shadow-2xl animate-soft-fade"
+              >
+                {styleGroups.map((group, gi) => (
+                  <div
+                    key={group.label}
+                    className={cn(gi > 0 && 'mt-1.5 border-t border-border/60 pt-1.5')}
+                  >
+                    <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      {group.label}
+                    </div>
+                    <div className="space-y-0.5">
+                      {group.items.map((item) => {
+                        const ItemIcon = item.icon;
+                        const active = styleKey === item.value;
+                        return (
+                          <button
+                            key={item.value}
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              handleStyleSelect(item.value);
+                              setStyleMenuPos(null);
+                            }}
+                            className={cn(
+                              'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors cursor-pointer',
+                              active
+                                ? 'bg-primary/12 text-primary'
+                                : 'text-foreground hover:bg-muted/80'
+                            )}
+                          >
+                            <span className="flex items-center gap-2.5 min-w-0">
+                              <span
+                                className={cn(
+                                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border',
+                                  active
+                                    ? 'border-primary/30 bg-primary/15 text-primary'
+                                    : 'border-border/60 bg-muted/40 text-muted-foreground'
+                                )}
+                              >
+                                <ItemIcon className="h-3.5 w-3.5" />
+                              </span>
+                              <span className={cn('truncate', item.previewClass)}>
+                                {item.label}
+                              </span>
+                            </span>
+                            {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Inline Formatting */}
