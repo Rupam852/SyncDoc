@@ -8,6 +8,7 @@ function ensureMermaidInit() {
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: 'strict',
+    suppressErrorRendering: true,
     theme: 'dark',
     fontFamily: 'Inter, system-ui, sans-serif',
   });
@@ -33,21 +34,30 @@ export function MermaidDiagram({
   useEffect(() => {
     const source = (code || '').trim() || DEFAULT_MERMAID_CODE;
     let cancelled = false;
+    const renderId = `sd_mermaid_${reactId}_${Date.now()}`;
     ensureMermaidInit();
 
-    mermaid
-      .render(`sd_mermaid_${reactId}_${Date.now()}`, source)
-      .then((res) => {
+    (async () => {
+      try {
+        await mermaid.parse(source);
+        const res = await mermaid.render(renderId, source);
         if (!cancelled) {
           setSvg(res.svg);
           setError(null);
         }
-      })
-      .catch((err) => {
+      } catch (err) {
         if (!cancelled) {
           setError(err instanceof Error ? err.message : 'Invalid Mermaid syntax');
         }
-      });
+      } finally {
+        // Ensure Mermaid never leaves orphaned error/temp nodes on document.body
+        document.getElementById(renderId)?.remove();
+        document.getElementById(`d${renderId}`)?.remove();
+        document
+          .querySelectorAll('body > svg[aria-roledescription="error"], body > div[id^="dmermaid-"]')
+          .forEach((el) => el.remove());
+      }
+    })();
 
     return () => {
       cancelled = true;
@@ -56,7 +66,7 @@ export function MermaidDiagram({
 
   if (error) {
     return (
-      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-300 font-mono">
+      <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-3 text-xs text-amber-700 dark:text-amber-300 font-mono">
         Diagram syntax preview: {error}
       </div>
     );
