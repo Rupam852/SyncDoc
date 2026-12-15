@@ -527,7 +527,7 @@ export function DocumentSidebar({
               ...(openMenu.top !== undefined ? { top: openMenu.top } : {}),
               ...(openMenu.bottom !== undefined ? { bottom: openMenu.bottom } : {}),
             }}
-            className="fixed z-50 w-48 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
+            className="fixed z-50 w-48 max-h-[calc(100vh-16px)] overflow-y-auto rounded-xl border border-border bg-background p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
           >
             <button
               type="button"
@@ -662,7 +662,7 @@ export function DocumentSidebar({
           onMouseEnter={cancelMenuClose}
           onMouseLeave={scheduleMenuClose}
           style={{ top: downloadSubPos.top, left: downloadSubPos.left }}
-          className="fixed z-50 w-40 rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
+          className="fixed z-50 w-40 rounded-xl border border-border bg-background p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
         >
           <button
             type="button"
