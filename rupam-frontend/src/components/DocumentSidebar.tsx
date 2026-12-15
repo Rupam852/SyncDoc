@@ -1,7 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Check,
+  ChevronRight,
+  Download,
   Eye,
+  FileCode,
+  FileDown,
   FilePlus2,
   FileText,
   KeyRound,
@@ -34,6 +38,7 @@ interface DocumentSidebarProps {
   onRenameDoc: (id: string, title: string) => void;
   onTogglePin: (id: string) => void;
   onChangeIcon: (id: string, icon: string) => void;
+  onDownloadDoc: (doc: DocumentSummary, format: 'doc' | 'pdf' | 'html') => void;
   onOpenShareModal: (doc: DocumentSummary) => void;
   onOpenJoinModal: () => void;
   onLogout: () => void;
@@ -88,6 +93,7 @@ export function DocumentSidebar({
   onRenameDoc,
   onTogglePin,
   onChangeIcon,
+  onDownloadDoc,
   onOpenShareModal,
   onOpenJoinModal,
   onLogout,
@@ -99,17 +105,33 @@ export function DocumentSidebar({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+  const [downloadSubPos, setDownloadSubPos] = useState<{
+    doc: DocumentSummary;
+    top: number;
+    left: number;
+  } | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
+  const subMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!openMenuId) return;
+    if (!openMenuId) {
+      setDownloadSubPos(null);
+      return;
+    }
     const handlePointerDown = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+      const target = e.target as Node;
+      const inMenu = menuRef.current?.contains(target);
+      const inSub = subMenuRef.current?.contains(target);
+      if (!inMenu && !inSub) {
         setOpenMenuId(null);
+        setDownloadSubPos(null);
       }
     };
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpenMenuId(null);
+      if (e.key === 'Escape') {
+        setOpenMenuId(null);
+        setDownloadSubPos(null);
+      }
     };
     document.addEventListener('mousedown', handlePointerDown);
     document.addEventListener('keydown', handleKeyDown);
@@ -455,6 +477,7 @@ export function DocumentSidebar({
                         {canRename && (
                           <button
                             type="button"
+                            onMouseEnter={() => setDownloadSubPos(null)}
                             onClick={() => {
                               setOpenMenuId(null);
                               setEditingId(doc._id);
@@ -466,6 +489,40 @@ export function DocumentSidebar({
                             Rename
                           </button>
                         )}
+
+                        <button
+                          type="button"
+                          onMouseEnter={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setDownloadSubPos({
+                              doc,
+                              top: Math.min(rect.top, window.innerHeight - 140),
+                              left: rect.right + 8,
+                            });
+                          }}
+                          onClick={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setDownloadSubPos((cur) =>
+                              cur?.doc._id === doc._id
+                                ? null
+                                : {
+                                    doc,
+                                    top: Math.min(rect.top, window.innerHeight - 140),
+                                    left: rect.right + 8,
+                                  }
+                            );
+                          }}
+                          className={cn(
+                            'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer',
+                            downloadSubPos?.doc._id === doc._id && 'bg-muted/80'
+                          )}
+                        >
+                          <span className="flex items-center gap-2">
+                            <Download className="h-3.5 w-3.5 text-emerald-500" />
+                            Download
+                          </span>
+                          <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
+                        </button>
 
                         {canRename && (
                           <div className="border-t border-border/60 pt-1 mt-1 px-1.5 pb-1">
@@ -517,6 +574,52 @@ export function DocumentSidebar({
           })
         )}
       </div>
+
+      {/* Floating Download Format Submenu (fixed position so sidebar scroll never clips it) */}
+      {downloadSubPos && (
+        <div
+          ref={subMenuRef}
+          style={{ top: downloadSubPos.top, left: downloadSubPos.left }}
+          className="fixed z-50 w-40 rounded-xl border border-border bg-card p-1.5 shadow-2xl space-y-0.5 animate-soft-fade"
+        >
+          <button
+            type="button"
+            onClick={() => {
+              onDownloadDoc(downloadSubPos.doc, 'doc');
+              setDownloadSubPos(null);
+              setOpenMenuId(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+          >
+            <FileText className="h-3.5 w-3.5 text-sky-500" />
+            Docs (.doc)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onDownloadDoc(downloadSubPos.doc, 'pdf');
+              setDownloadSubPos(null);
+              setOpenMenuId(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+          >
+            <FileDown className="h-3.5 w-3.5 text-rose-500" />
+            PDF (.pdf)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onDownloadDoc(downloadSubPos.doc, 'html');
+              setDownloadSubPos(null);
+              setOpenMenuId(null);
+            }}
+            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-foreground hover:bg-muted/80 cursor-pointer"
+          >
+            <FileCode className="h-3.5 w-3.5 text-emerald-500" />
+            HTML (.html)
+          </button>
+        </div>
+      )}
 
       {/* Logged-in Collaborator Profile & Sign Out */}
       <div className="border-t border-border/70 p-3">
