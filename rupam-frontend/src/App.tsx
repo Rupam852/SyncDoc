@@ -28,6 +28,7 @@ import { BlockItem } from '@/components/BlockItem';
 import { richElementToMarkdown } from '@/lib/richFormat';
 import { ASTInspectorDrawer } from '@/components/ASTInspectorDrawer';
 import { SignOutDialog } from '@/components/SignOutDialog';
+import { DeleteDocDialog } from '@/components/DeleteDocDialog';
 import { SignInOverlay } from '@/components/SignInOverlay';
 import { DesktopOnlyGate } from '@/components/DesktopOnlyGate';
 import { ShareModal } from '@/components/ShareModal';
@@ -61,6 +62,7 @@ function Workspace({
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [inspectorOpen, setInspectorOpen] = useState(true);
   const [signOutConfirmOpen, setSignOutConfirmOpen] = useState(false);
+  const [deleteConfirmDoc, setDeleteConfirmDoc] = useState<DocumentSummary | null>(null);
   const [shareModalDoc, setShareModalDoc] = useState<DocumentSummary | null>(null);
   const [joinModalOpen, setJoinModalOpen] = useState(false);
   const [accessNotice, setAccessNotice] = useState<string | null>(null);
@@ -603,7 +605,10 @@ function Workspace({
           identity={identity}
           onSelectDoc={handleSelectDoc}
           onCreateDoc={handleCreateDoc}
-          onDeleteDoc={handleDeleteDoc}
+          onDeleteDoc={(id) => {
+            const target = documents.find((d) => d._id === id) || null;
+            setDeleteConfirmDoc(target);
+          }}
           onRenameDoc={handleRenameDoc}
           onOpenShareModal={(doc) => setShareModalDoc(doc)}
           onOpenJoinModal={() => setJoinModalOpen(true)}
@@ -1030,6 +1035,18 @@ function Workspace({
         onConfirm={() => {
           setSignOutConfirmOpen(false);
           onLogout();
+        }}
+      />
+
+      <DeleteDocDialog
+        open={Boolean(deleteConfirmDoc)}
+        docTitle={deleteConfirmDoc?.title || 'Untitled Document'}
+        onCancel={() => setDeleteConfirmDoc(null)}
+        onConfirm={() => {
+          if (deleteConfirmDoc) {
+            void handleDeleteDoc(deleteConfirmDoc._id);
+          }
+          setDeleteConfirmDoc(null);
         }}
       />
     </div>
