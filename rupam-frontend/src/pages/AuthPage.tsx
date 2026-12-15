@@ -146,14 +146,24 @@ export function AuthPage({
       },
     });
 
-    googleBtnRef.current.innerHTML = '';
-    window.google.accounts.id.renderButton(googleBtnRef.current, {
-      theme: 'outline',
-      size: 'large',
-      shape: 'pill',
-      width: '360',
-      text: mode === 'signup' ? 'signup_with' : 'signin_with',
-    });
+    const renderGoogleBtn = () => {
+      const el = googleBtnRef.current;
+      if (!el || !window.google?.accounts?.id) return;
+      const containerWidth = el.parentElement?.clientWidth || 320;
+      const btnWidth = Math.min(360, Math.max(220, Math.floor(containerWidth)));
+      el.innerHTML = '';
+      window.google.accounts.id.renderButton(el, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        width: String(btnWidth),
+        text: mode === 'signup' ? 'signup_with' : 'signin_with',
+      });
+    };
+
+    renderGoogleBtn();
+    window.addEventListener('resize', renderGoogleBtn);
+    return () => window.removeEventListener('resize', renderGoogleBtn);
   }, [googleClientId, darkMode, mode, otpSent, onAuthSuccess]);
 
   const handleFallbackGoogleClick = () => {
@@ -425,8 +435,8 @@ export function AuthPage({
       </header>
 
       {/* Auth Card */}
-      <main className="flex flex-1 items-center justify-center px-4 py-6">
-        <div className="w-full max-w-md rounded-3xl border border-border/80 glass-surface p-6 sm:p-8 shadow-2xl space-y-5 animate-soft-fade">
+      <main className="flex flex-1 items-start justify-center px-4 pt-3 pb-10 sm:pt-10">
+        <div className="w-full max-w-md rounded-3xl border border-border/80 glass-surface p-5 sm:p-8 shadow-2xl space-y-5 animate-soft-fade">
           <div className="text-center space-y-2">
             <div className="group inline-flex items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 p-2.5 shadow-xs">
               <SyncDocLogo animated className="h-9 w-9" />
@@ -559,11 +569,8 @@ export function AuthPage({
           {mode !== 'forgot' && !otpSent && (
             <div className="space-y-2.5">
               {googleClientId ? (
-                <div className="flex justify-center">
-                  <div
-                    ref={googleBtnRef}
-                    className="w-full flex justify-center rounded-full overflow-hidden"
-                  />
+                <div className="flex min-h-[44px] w-full items-center justify-center">
+                  <div ref={googleBtnRef} className="flex w-full justify-center" />
                 </div>
               ) : (
                 <Button
