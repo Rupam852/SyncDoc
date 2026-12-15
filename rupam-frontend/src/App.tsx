@@ -1049,6 +1049,28 @@ export function App() {
     localStorage.setItem(THEME_KEY, darkMode ? 'dark' : 'light');
   }, [darkMode]);
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
+
+  // Prefetch Google OAuth Client ID so AuthPage renders immediately without config delay
+  useEffect(() => {
+    if (import.meta.env.VITE_GOOGLE_CLIENT_ID) return;
+    try {
+      if (sessionStorage.getItem('syncdoc_google_client_id')) return;
+    } catch {}
+    fetch(`${API_BASE}/api/auth/google/config`)
+      .then((r) => r.json())
+      .then((data: { enabled?: boolean; clientId?: string }) => {
+        if (data.enabled && data.clientId) {
+          try {
+            sessionStorage.setItem('syncdoc_google_client_id', data.clientId);
+          } catch {}
+        }
+      })
+      .catch(() => {});
+  }, []);
+
   // Restore session if JWT exists in localStorage
   useEffect(() => {
     const token = localStorage.getItem(TOKEN_KEY);

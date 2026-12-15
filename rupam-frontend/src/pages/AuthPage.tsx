@@ -623,19 +623,19 @@ export function AuthPage({
           {mode !== 'forgot' && !otpSent && (
             <div className="space-y-2.5">
               {!googleConfigReady ? (
-                <div className="h-[44px] w-full rounded-full bg-muted/60 animate-pulse" />
+                <div className="h-[40px] w-full rounded-full bg-muted/60 animate-pulse" />
               ) : googleClientId ? (
-                <div className="relative flex min-h-[44px] w-full items-center justify-center">
+                <div className="relative flex h-[40px] w-full items-center justify-center">
                   <div
                     className={cn(
-                      'pointer-events-none absolute inset-0 h-[44px] w-full rounded-full bg-muted/60 animate-pulse transition-opacity duration-200',
+                      'pointer-events-none absolute inset-0 h-[40px] w-full rounded-full bg-muted/60 animate-pulse transition-opacity duration-200',
                       googleIframeReady ? 'opacity-0' : 'opacity-100'
                     )}
                   />
                   <div
                     ref={googleBtnRef}
                     className={cn(
-                      'flex w-full justify-center transition-opacity duration-200',
+                      'flex h-[40px] w-full items-center justify-center transition-opacity duration-200',
                       googleIframeReady ? 'opacity-100' : 'opacity-0'
                     )}
                   />
