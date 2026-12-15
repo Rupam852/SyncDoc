@@ -9,11 +9,13 @@ import {
   GitBranch,
   Layers,
   Lock,
+  Menu,
   Moon,
   ShieldCheck,
   Sparkles,
   Sun,
   Users,
+  X,
   Zap,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -145,6 +147,7 @@ export function LandingPage({
   const [legalOpen, setLegalOpen] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab>('terms');
   const [previewTab, setPreviewTab] = useState<'crdt' | 'ast' | 'export'>('crdt');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const openLegal = (tab: LegalTab) => {
     setLegalTab(tab);
@@ -152,18 +155,20 @@ export function LandingPage({
   };
 
   const scrollToSection = (id: string) => {
+    setMobileMenuOpen(false);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const scrollToTop = () => {
+    setMobileMenuOpen(false);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   return (
-    <div className="min-h-screen text-foreground flex flex-col scroll-smooth">
+    <div className="min-h-screen overflow-x-hidden text-foreground flex flex-col scroll-smooth">
       {/* Floating Glass Material 3 Navbar */}
       <div className="sticky top-0 z-30 px-3 pt-3 sm:px-6">
-        <header className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border border-border/80 glass-surface px-4 sm:px-5">
+        <header className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-2xl border border-border/80 glass-surface px-3.5 sm:px-5">
           <button
             type="button"
             onClick={scrollToTop}
@@ -211,7 +216,7 @@ export function LandingPage({
           </nav>
 
           {/* Right Actions */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <Button
               variant="ghost"
               size="icon"
@@ -225,38 +230,96 @@ export function LandingPage({
               variant="outline"
               size="sm"
               onClick={() => onNavigateAuth('login')}
-              className="h-9 rounded-xl bg-card/60 px-3.5 text-xs font-semibold"
+              className="hidden sm:inline-flex h-9 rounded-xl bg-card/60 px-3.5 text-xs font-semibold"
             >
               Sign In
             </Button>
             <Button
               size="sm"
               onClick={() => onNavigateAuth('signup')}
-              className="h-9 rounded-xl px-4 text-xs font-semibold shadow-xs"
+              className="h-9 rounded-xl px-3 sm:px-4 text-xs font-semibold shadow-xs"
             >
               Get Started
               <ArrowRight className="h-3.5 w-3.5" />
             </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setMobileMenuOpen((v) => !v)}
+              aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              aria-expanded={mobileMenuOpen}
+              className="md:hidden h-9 w-9 rounded-xl border border-transparent hover:border-border/70"
+            >
+              {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+            </Button>
           </div>
         </header>
+
+        {/* Mobile / Small-Tablet Navigation Drawer */}
+        {mobileMenuOpen && (
+          <div className="mx-auto mt-2 max-w-6xl rounded-2xl border border-border/80 bg-card/95 p-3 shadow-xl backdrop-blur-xl md:hidden animate-soft-fade space-y-2">
+            <nav aria-label="Mobile navigation" className="grid grid-cols-2 gap-1.5">
+              {(
+                [
+                  { id: 'features', label: 'Features' },
+                  { id: 'architecture', label: 'Architecture' },
+                  { id: 'team', label: 'Team' },
+                  { id: 'faq', label: 'FAQ' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => scrollToSection(item.id)}
+                  className="rounded-xl border border-border/60 bg-background/50 px-3 py-2.5 text-left text-xs font-semibold text-foreground transition-colors hover:bg-muted/70 cursor-pointer"
+                >
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            <div className="grid grid-cols-2 gap-2 pt-1 border-t border-border/60">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onNavigateAuth('login');
+                }}
+                className="h-9 rounded-xl text-xs font-semibold"
+              >
+                Sign In
+              </Button>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onNavigateAuth('signup');
+                }}
+                className="h-9 rounded-xl text-xs font-semibold"
+              >
+                Get Started
+              </Button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Hero Section */}
       <main className="flex-1">
-        <section className="mx-auto max-w-6xl px-4 pt-14 pb-16 sm:px-6 lg:pt-20">
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <div className="space-y-6 animate-fade-up">
-              <Badge variant="default" className="px-3 py-1 text-xs">
+        <section className="mx-auto max-w-6xl px-4 pt-8 pb-12 sm:px-6 sm:pt-14 sm:pb-16 lg:pt-20">
+          <div className="grid gap-8 sm:gap-10 lg:gap-12 lg:grid-cols-2 lg:items-center">
+            <div className="min-w-0 space-y-5 sm:space-y-6 animate-fade-up">
+              <Badge variant="default" className="px-3 py-1 text-[11px] sm:text-xs">
                 <Sparkles className="h-3.5 w-3.5" />
                 Real-Time Collaborative Document Engine
               </Badge>
 
-              <h1 className="text-4xl font-bold tracking-tight sm:text-5xl leading-[1.12]">
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl lg:text-5xl leading-[1.15]">
                 Edit structured documents together{' '}
                 <span className="text-primary">without sync conflicts.</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-muted-foreground leading-relaxed max-w-xl">
+              <p className="text-sm sm:text-base lg:text-lg text-muted-foreground leading-relaxed max-w-xl">
                 SyncDoc replaces fragile plain-text merging with a hierarchical{' '}
                 <strong className="font-semibold text-foreground">Abstract Syntax Tree</strong>{' '}
                 and <strong className="font-semibold text-foreground">Yjs CRDTs</strong>. Type in a
@@ -264,10 +327,10 @@ export function LandingPage({
                 and XSS-safe HTML/PDF export.
               </p>
 
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 pt-1">
                 <Button
                   size="md"
-                  className="h-11 px-6 text-sm rounded-xl"
+                  className="h-11 w-full sm:w-auto px-6 text-sm rounded-xl justify-center"
                   onClick={() => onNavigateAuth('signup')}
                 >
                   Create Free Account
@@ -276,14 +339,14 @@ export function LandingPage({
                 <Button
                   variant="outline"
                   size="md"
-                  className="h-11 px-6 text-sm rounded-xl bg-card/60"
+                  className="h-11 w-full sm:w-auto px-6 text-sm rounded-xl bg-card/60 justify-center"
                   onClick={() => onNavigateAuth('login')}
                 >
                   Sign In to Workspace
                 </Button>
               </div>
 
-              <div className="flex flex-wrap items-center gap-5 pt-2 text-xs text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-1 text-xs text-muted-foreground">
                 <span className="flex items-center gap-1.5">
                   <Users className="h-3.5 w-3.5 text-primary" />
                   10-Client Verified CRDT
@@ -302,7 +365,7 @@ export function LandingPage({
             {/* Interactive Live Preview Card (Generic Users, No Member Names) */}
             <div
               id="preview"
-              className="rounded-2xl border border-border glass-surface p-5 space-y-4 animate-fade-up"
+              className="min-w-0 overflow-hidden rounded-2xl border border-border glass-surface p-4 sm:p-5 space-y-4 animate-fade-up"
               style={{ animationDelay: '100ms' }}
             >
               <div className="flex items-center justify-between border-b border-border/80 pb-3">
@@ -324,7 +387,7 @@ export function LandingPage({
               </div>
 
               {/* Interactive Mode Tabs */}
-              <div className="grid grid-cols-3 rounded-xl bg-muted/70 p-1 text-xs">
+              <div className="grid grid-cols-3 rounded-xl bg-muted/70 p-1 text-[11px] sm:text-xs">
                 {(
                   [
                     { id: 'crdt', label: 'CRDT Merge' },
@@ -426,7 +489,7 @@ export function LandingPage({
         </section>
 
         {/* Features Grid */}
-        <section id="features" className="border-t border-border/70 bg-muted/20 py-16">
+        <section id="features" className="border-t border-border/70 bg-muted/20 py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
             <div className="max-w-2xl space-y-2">
               <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
@@ -457,7 +520,7 @@ export function LandingPage({
         </section>
 
         {/* Architecture Pipeline */}
-        <section id="architecture" className="border-t border-border/70 py-16">
+        <section id="architecture" className="border-t border-border/70 py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
@@ -500,7 +563,7 @@ export function LandingPage({
         </section>
 
         {/* Team & Repository Section */}
-        <section id="team" className="border-t border-border/70 bg-muted/20 py-16">
+        <section id="team" className="border-t border-border/70 bg-muted/20 py-12 sm:py-16">
           <div className="mx-auto max-w-6xl px-4 sm:px-6 space-y-10">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div className="max-w-2xl space-y-2">
@@ -562,7 +625,7 @@ export function LandingPage({
         </section>
 
         {/* FAQ Section */}
-        <section id="faq" className="border-t border-border/70 py-16">
+        <section id="faq" className="border-t border-border/70 py-12 sm:py-16">
           <div className="mx-auto max-w-4xl px-4 sm:px-6 space-y-8">
             <div className="text-center space-y-2">
               <Badge variant="secondary" className="text-[11px]">
@@ -593,13 +656,13 @@ export function LandingPage({
 
       {/* Footer */}
       <footer className="border-t border-border/80 glass-surface py-8">
-        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 text-xs text-muted-foreground">
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-center justify-between gap-4 px-4 sm:px-6 text-center sm:text-left text-xs text-muted-foreground">
           <div className="flex items-center gap-2.5">
-            <SyncDocLogo className="h-6 w-6 rounded-md" />
+            <SyncDocLogo className="h-6 w-6" />
             <span>SyncDoc · Infotact Solutions Internship Project</span>
           </div>
 
-          <div className="flex flex-wrap items-center gap-4">
+          <div className="flex flex-wrap items-center justify-center gap-4">
             <a
               href={GITHUB_REPO_URL}
               target="_blank"
