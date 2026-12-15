@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AlignCenter,
   AlignLeft,
@@ -263,64 +264,66 @@ export function DocsToolbar({
               />
             </button>
 
-            {styleMenuPos && (
-              <div
-                ref={styleMenuRef}
-                style={{ top: styleMenuPos.top, left: styleMenuPos.left }}
-                className="fixed z-50 w-56 max-h-[min(26rem,calc(100vh-5rem))] overflow-y-auto rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 text-foreground shadow-2xl animate-soft-fade"
-              >
-                {styleGroups.map((group, gi) => (
-                  <div
-                    key={group.label}
-                    className={cn(gi > 0 && 'mt-1.5 border-t border-border/60 pt-1.5')}
-                  >
-                    <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                      {group.label}
-                    </div>
-                    <div className="space-y-0.5">
-                      {group.items.map((item) => {
-                        const ItemIcon = item.icon;
-                        const active = styleKey === item.value;
-                        return (
-                          <button
-                            key={item.value}
-                            type="button"
-                            onMouseDown={(e) => e.preventDefault()}
-                            onClick={() => {
-                              handleStyleSelect(item.value);
-                              setStyleMenuPos(null);
-                            }}
-                            className={cn(
-                              'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors cursor-pointer',
-                              active
-                                ? 'bg-primary/12 text-primary'
-                                : 'text-foreground hover:bg-muted/80'
-                            )}
-                          >
-                            <span className="flex items-center gap-2.5 min-w-0">
-                              <span
-                                className={cn(
-                                  'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border',
-                                  active
-                                    ? 'border-primary/30 bg-primary/15 text-primary'
-                                    : 'border-border/60 bg-muted/40 text-muted-foreground'
-                                )}
-                              >
-                                <ItemIcon className="h-3.5 w-3.5" />
+            {styleMenuPos &&
+              createPortal(
+                <div
+                  ref={styleMenuRef}
+                  style={{ top: styleMenuPos.top, left: styleMenuPos.left }}
+                  className="fixed z-50 w-56 max-h-[min(26rem,calc(100vh-5rem))] overflow-y-auto rounded-xl border border-border bg-white dark:bg-slate-900 p-1.5 text-foreground shadow-2xl animate-soft-fade"
+                >
+                  {styleGroups.map((group, gi) => (
+                    <div
+                      key={group.label}
+                      className={cn(gi > 0 && 'mt-1.5 border-t border-border/60 pt-1.5')}
+                    >
+                      <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                        {group.label}
+                      </div>
+                      <div className="space-y-0.5">
+                        {group.items.map((item) => {
+                          const ItemIcon = item.icon;
+                          const active = styleKey === item.value;
+                          return (
+                            <button
+                              key={item.value}
+                              type="button"
+                              onMouseDown={(e) => e.preventDefault()}
+                              onClick={() => {
+                                handleStyleSelect(item.value);
+                                setStyleMenuPos(null);
+                              }}
+                              className={cn(
+                                'flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left transition-colors cursor-pointer',
+                                active
+                                  ? 'bg-primary/12 text-primary'
+                                  : 'text-foreground hover:bg-muted/80'
+                              )}
+                            >
+                              <span className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className={cn(
+                                    'flex h-6 w-6 shrink-0 items-center justify-center rounded-md border',
+                                    active
+                                      ? 'border-primary/30 bg-primary/15 text-primary'
+                                      : 'border-border/60 bg-muted/40 text-muted-foreground'
+                                  )}
+                                >
+                                  <ItemIcon className="h-3.5 w-3.5" />
+                                </span>
+                                <span className={cn('truncate', item.previewClass)}>
+                                  {item.label}
+                                </span>
                               </span>
-                              <span className={cn('truncate', item.previewClass)}>
-                                {item.label}
-                              </span>
-                            </span>
-                            {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
-                          </button>
-                        );
-                      })}
+                              {active && <Check className="h-3.5 w-3.5 shrink-0 text-primary" />}
+                            </button>
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>,
+                document.body
+              )}
           </div>
 
           {/* Inline Formatting */}
