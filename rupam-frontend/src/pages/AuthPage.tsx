@@ -85,7 +85,16 @@ export function AuthPage({
   const [color, setColor] = useState(COLOR_SWATCHES[0]);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
-  const [googleClientId, setGoogleClientId] = useState(ENV_GOOGLE_CLIENT_ID);
+  const [googleClientId, setGoogleClientId] = useState(() => {
+    if (ENV_GOOGLE_CLIENT_ID) return ENV_GOOGLE_CLIENT_ID;
+    try {
+      return sessionStorage.getItem('syncdoc_google_client_id') || '';
+    } catch {
+      return '';
+    }
+  });
+  const [googleConfigReady, setGoogleConfigReady] = useState(Boolean(googleClientId));
+  const [googleIframeReady, setGoogleIframeReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const googleBtnRef = useRef<HTMLDivElement | null>(null);
@@ -100,56 +109,86 @@ export function AuthPage({
 
   // Fetch Google OAuth config from backend if not set in Vite env
   useEffect(() => {
-    if (ENV_GOOGLE_CLIENT_ID) return;
+    if (ENV_GOOGLE_CLIENT_ID) {
+      setGoogleConfigReady(true);
+      return;
+    }
     fetch(`${API_BASE}/api/auth/google/config`)
       .then((r) => r.json())
       .then((data: { enabled?: boolean; clientId?: string }) => {
         if (data.enabled && data.clientId) {
           setGoogleClientId(data.clientId);
+          try {
+            sessionStorage.setItem('syncdoc_google_client_id', data.clientId);
+          } catch {}
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setGoogleConfigReady(true));
   }, []);
 
-  // Initialize Google Identity Services button once per mount (no flicker on Sign In / Sign Up switch)
+  // Initialize Google Identity Services button once per mount (no flicker on open or mode switch)
   const showGoogleBtn = mode !== 'forgot' && !otpSent;
   useEffect(() => {
-    if (!showGoogleBtn || !googleClientId || !window.google?.accounts?.id || !googleBtnRef.current) {
-      return;
-    }
+    if (!showGoogleBtn || !googleClientId) return;
 
-    window.google.accounts.id.initialize({
-      client_id: googleClientId,
-      callback: async (response: { credential?: string }) => {
-        if (!response.credential) return;
-        setError(null);
-        setSuccessMsg(null);
-        setGoogleLoading(true);
-        try {
-          const res = await fetch(`${API_BASE}/api/auth/google`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ credential: response.credential }),
-          });
-          const data = (await res.json()) as {
-            token?: string;
-            user?: CollaboratorIdentity;
-            message?: string;
-          };
-          if (!res.ok || !data.token || !data.user) {
-            setError(data.message || 'Google authentication failed.');
-            return;
+    let cancelled = false;
+    let retryTimer: number | null = null;
+
+    const initAndRender = () => {
+      if (cancelled) return;
+      const el = googleBtnRef.current;
+      if (!el || !window.google?.accounts?.id) {
+        retryTimer = window.setTimeout(initAndRender, 80);
+        return;
+      }
+
+      window.google.accounts.id.initialize({
+        client_id: googleClientId,
+        callback: async (response: { credential?: string }) => {
+          if (!response.credential) return;
+          setError(null);
+          setSuccessMsg(null);
+          setGoogleLoading(true);
+          try {
+            const res = await fetch(`${API_BASE}/api/auth/google`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ credential: response.credential }),
+            });
+            const data = (await res.json()) as {
+              token?: string;
+              user?: CollaboratorIdentity;
+              message?: string;
+            };
+            if (!res.ok || !data.token || !data.user) {
+              setError(data.message || 'Google authentication failed.');
+              return;
+            }
+            onAuthSuccessRef.current(data.user, data.token);
+          } catch {
+            setError('Unable to reach SyncDoc server for Google sign-in.');
+          } finally {
+            setGoogleLoading(false);
           }
-          onAuthSuccessRef.current(data.user, data.token);
-        } catch {
-          setError('Unable to reach SyncDoc server for Google sign-in.');
-        } finally {
-          setGoogleLoading(false);
-        }
-      },
-    });
+        },
+      });
 
-    const renderGoogleBtn = () => {
+      const containerWidth = el.parentElement?.clientWidth || 320;
+      const btnWidth = Math.min(360, Math.max(220, Math.floor(containerWidth)));
+      el.innerHTML = '';
+      window.google.accounts.id.renderButton(el, {
+        theme: 'outline',
+        size: 'large',
+        shape: 'pill',
+        width: String(btnWidth),
+        text: 'continue_with',
+      });
+      setGoogleIframeReady(true);
+    };
+
+    initAndRender();
+    const onResize = () => {
       const el = googleBtnRef.current;
       if (!el || !window.google?.accounts?.id) return;
       const containerWidth = el.parentElement?.clientWidth || 320;
@@ -163,10 +202,12 @@ export function AuthPage({
         text: 'continue_with',
       });
     };
-
-    renderGoogleBtn();
-    window.addEventListener('resize', renderGoogleBtn);
-    return () => window.removeEventListener('resize', renderGoogleBtn);
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelled = true;
+      if (retryTimer) window.clearTimeout(retryTimer);
+      window.removeEventListener('resize', onResize);
+    };
   }, [googleClientId, showGoogleBtn]);
 
   const handleFallbackGoogleClick = () => {
@@ -439,7 +480,7 @@ export function AuthPage({
 
       {/* Auth Card */}
       <main className="flex flex-1 items-start justify-center px-4 pt-3 pb-10 sm:pt-10">
-        <div className="w-full max-w-md rounded-3xl border border-border/80 glass-surface p-5 sm:p-8 shadow-2xl space-y-5 animate-soft-fade">
+        <div className="w-full max-w-md rounded-3xl border border-border/80 glass-surface p-5 sm:p-8 shadow-2xl space-y-5">
           <div className="text-center space-y-2">
             <div className="group inline-flex items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 p-2.5 shadow-xs">
               <SyncDocLogo animated className="h-9 w-9" />
@@ -571,8 +612,13 @@ export function AuthPage({
           {/* Google Sign-In / Sign-Up (hidden in Forgot Password or OTP verification step) */}
           {mode !== 'forgot' && !otpSent && (
             <div className="space-y-2.5">
-              {googleClientId ? (
-                <div className="flex min-h-[44px] w-full items-center justify-center">
+              {!googleConfigReady ? (
+                <div className="h-[44px] w-full rounded-full bg-muted/60 animate-pulse" />
+              ) : googleClientId ? (
+                <div className="relative flex min-h-[44px] w-full items-center justify-center">
+                  {!googleIframeReady && (
+                    <div className="absolute inset-0 h-[44px] w-full rounded-full bg-muted/60 animate-pulse" />
+                  )}
                   <div ref={googleBtnRef} className="flex w-full justify-center" />
                 </div>
               ) : (
