@@ -53,10 +53,14 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<void> {
 
   // Option 1: Google Apps Script Web App Webhook (bypasses SMTP port blocks on cloud hosts)
   if (gasUrl) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 12_000);
     try {
       const res = await fetch(gasUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        redirect: 'follow',
+        signal: controller.signal,
         body: JSON.stringify({
           to: params.to,
           subject,
@@ -78,16 +82,21 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<void> {
     } catch (gasErr) {
       if (!smtpUser || !smtpPass) throw gasErr;
       console.warn('[Mailer] GAS_MAILER_URL failed, falling back to Gmail SMTP:', gasErr);
+    } finally {
+      clearTimeout(timer);
     }
   }
 
-  // Option 2: Gmail SMTP via Nodemailer + App Password
+  // Option 2: Gmail SMTP via Nodemailer + App Password (short timeouts so cloud hosts fail fast)
   if (!smtpUser || !smtpPass) {
     throw new Error('Email service is not configured (set GAS_MAILER_URL or SMTP_USER/SMTP_PASS).');
   }
 
   const transporter = nodemailer.createTransport({
     service: 'gmail',
+    connectionTimeout: 8_000,
+    greetingTimeout: 8_000,
+    socketTimeout: 10_000,
     auth: {
       user: smtpUser,
       pass: smtpPass,
