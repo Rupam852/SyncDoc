@@ -578,3 +578,5 @@ export function useSyncDoc(
 }
 
 // CRDT Sync: Y.Doc binary updates broadcast via Socket.IO room.
+
+// Presence & Awareness: syncs active collaborator cursors and block edit locks in real time.
