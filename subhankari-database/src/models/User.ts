@@ -59,3 +59,5 @@ const UserSchema = new Schema<IUser>(
 );
 
 export const User = mongoose.model<IUser>('User', UserSchema);
+
+// User Schema: stores verified email/password or Google OAuth identity.
