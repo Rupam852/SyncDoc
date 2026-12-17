@@ -266,3 +266,5 @@ export function exportDocumentToPDF(
     }
   });
 }
+
+// HTML Export: builds standalone responsive HTML document from AST blocks.

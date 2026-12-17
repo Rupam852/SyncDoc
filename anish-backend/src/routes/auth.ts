@@ -524,3 +524,5 @@ router.post('/google', async (req: Request, res: Response, next: NextFunction) =
 });
 
 export default router;
+
+// Auth Routes: handles OTP registration, login, password reset, and Google OAuth.

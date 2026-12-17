@@ -108,3 +108,5 @@ export function richElementToMarkdown(el: HTMLElement): string {
   const raw = serializeChildNodes(el);
   return raw.replace(/\n$/, '');
 }
+
+// Rich Format: converts inline bold, italic, code, and links to markdown.
