@@ -712,3 +712,5 @@ router.get('/:id/export/pdf', async (req: Request, res: Response, next: NextFunc
 });
 
 export default router;
+
+// Document Routes: CRUD, share code management, pinning, and multi-format export.
