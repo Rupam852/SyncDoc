@@ -62,3 +62,5 @@ export function formatOrderedMarker(num: number, style?: string): string {
       return `${num}.`;
   }
 }
+
+// List Markers: formats decimal, alpha, and Roman numeral list prefixes.

@@ -210,3 +210,5 @@ runStressTest()
     console.error('\n❌ Stress test failed:', err);
     process.exit(1);
   });
+
+// Stress Test: benchmarks concurrent Socket.IO clients editing Yjs rooms.
