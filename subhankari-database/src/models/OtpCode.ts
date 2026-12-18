@@ -25,3 +25,5 @@ const OtpCodeSchema = new Schema<IOtpCode>(
 OtpCodeSchema.index({ email: 1, purpose: 1 });
 
 export const OtpCode = mongoose.model<IOtpCode>('OtpCode', OtpCodeSchema);
+
+// OtpCode Schema: stores hashed/timed 6-digit OTP codes with TTL index.
