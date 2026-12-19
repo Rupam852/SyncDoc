@@ -83,3 +83,5 @@ export function verifyToken(token: string): TokenPayload | null {
     return null;
   }
 }
+
+// Auth Crypto: scrypt password hashing with per-user random salt.

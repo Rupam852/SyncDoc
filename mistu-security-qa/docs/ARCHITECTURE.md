@@ -30,3 +30,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
    - While Yjs guarantees mathematical convergence, UX clarity improves when collaborators see who is actively editing a block. Soft operational locks with a 30s TTL and automatic disconnect cleanup prevent accidental simultaneous edits on the same block while never deadlocking a document.
 3. **Mongoose Pre-Save AST Validation + Binary Yjs State**:
    - Persisting both the human-queryable `blocks` AST array and the binary `yjsState` Buffer gives fast REST queries/exports AND lossless CRDT vector-clock continuity across server restarts.
+
+- **CRDT Engine:** Yjs binary updates ensure conflict-free multi-user editing.
