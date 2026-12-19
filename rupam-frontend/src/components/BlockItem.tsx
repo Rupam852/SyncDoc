@@ -779,3 +779,5 @@ function isCodePlaceholder(type: ASTNodeType): string {
       return 'Type content here...';
   }
 }
+
+// BlockItem: supports slash commands, soft locks, and list Enter/Backspace flow.
