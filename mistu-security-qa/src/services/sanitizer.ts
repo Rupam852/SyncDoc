@@ -81,3 +81,5 @@ export function escapeHtml(str: string): string {
 }
 
 // XSS Guard: DOMPurify sanitizes exported HTML before download.
+
+// Sanitizer Policy: blocks inline event handlers and unsafe URI schemes.
