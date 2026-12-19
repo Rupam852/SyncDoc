@@ -199,3 +199,5 @@ if (require.main === module) {
     }
   })();
 }
+
+// Seed Script: populates initial sample AST documents for onboarding.
