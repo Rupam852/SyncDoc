@@ -110,3 +110,5 @@ export interface CollaboratorIdentity {
   color: string;
   avatarUrl?: string;
 }
+
+// AST Types: defines block node types and per-block presentation props.
