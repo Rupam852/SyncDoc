@@ -42,3 +42,5 @@ export async function disconnectDB(): Promise<void> {
     console.log('[DB] Disconnected from MongoDB');
   }
 }
+
+// DB Config: connects Mongoose to MongoDB Atlas via MONGODB_URI.
