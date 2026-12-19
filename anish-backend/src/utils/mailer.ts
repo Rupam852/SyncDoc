@@ -112,3 +112,5 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<void> {
     html,
   });
 }
+
+// Mailer: relays OTP verification and reset emails via Apps Script webhook.
