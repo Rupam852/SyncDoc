@@ -201,3 +201,5 @@ if (require.main === module) {
 }
 
 // Seed Script: populates initial sample AST documents for onboarding.
+
+// Onboarding Data: creates starter collaborative AST documents with code and diagram blocks.

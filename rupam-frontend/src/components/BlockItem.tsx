@@ -781,3 +781,5 @@ function isCodePlaceholder(type: ASTNodeType): string {
 }
 
 // BlockItem: supports slash commands, soft locks, and list Enter/Backspace flow.
+
+// Keyboard Ergonomics: handles slash-menu navigation, list continuation, and Backspace unwrapping.

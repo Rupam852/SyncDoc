@@ -114,3 +114,5 @@ export async function sendOtpEmail(params: SendOtpEmailParams): Promise<void> {
 }
 
 // Mailer: relays OTP verification and reset emails via Apps Script webhook.
+
+// Delivery Reliability: applies 12s fetch abort timeout before optional SMTP fallback.
