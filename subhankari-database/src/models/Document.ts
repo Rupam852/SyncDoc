@@ -340,3 +340,5 @@ export const SyncDocument = mongoose.model<ISyncDocument>('SyncDocument', SyncDo
 // Document Schema: stores AST blocks array and binary yjsState snapshot.
 
 // Access Control Lists: tracks sharedUsers role mappings and blockedUsers IDs per document.
+
+// Sharing Fields: shareCode, isShared, defaultAccess, sharedUsers, blockedUsers.
