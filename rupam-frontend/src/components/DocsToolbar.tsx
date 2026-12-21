@@ -835,3 +835,5 @@ export function DocsToolbar({
     </div>
   );
 }
+
+// DocsToolbar: single-row formatting bar with portaled style and list menus.
