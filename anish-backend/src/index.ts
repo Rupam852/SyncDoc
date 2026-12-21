@@ -37,6 +37,15 @@ app.use(
 );
 app.use(express.json({ limit: '5mb' }));
 
+app.get('/', (_req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'SyncDoc Backend',
+    health: '/api/health',
+    keepalive: '/api/keepalive',
+  });
+});
+
 app.get('/api/health', (_req, res) => {
   res.json({
     status: 'ok',
