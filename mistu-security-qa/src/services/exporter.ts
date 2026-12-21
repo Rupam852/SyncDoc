@@ -270,3 +270,5 @@ export function exportDocumentToPDF(
 // HTML Export: builds standalone responsive HTML document from AST blocks.
 
 // Portable Exports: formats sanitized AST nodes into HTML, MS Word (.doc), and PDFKit (.pdf).
+
+// PDF Export: renders headings, code blocks, lists, and quotes via PDFKit.
