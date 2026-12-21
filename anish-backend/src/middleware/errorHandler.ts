@@ -29,3 +29,5 @@ export function errorHandler(
     message: err.message || 'An unexpected error occurred',
   });
 }
+
+// Error Middleware: maps operational and unexpected errors to JSON responses.
