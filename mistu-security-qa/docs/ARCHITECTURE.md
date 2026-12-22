@@ -32,3 +32,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
    - Persisting both the human-queryable `blocks` AST array and the binary `yjsState` Buffer gives fast REST queries/exports AND lossless CRDT vector-clock continuity across server restarts.
 
 - **CRDT Engine:** Yjs binary updates ensure conflict-free multi-user editing.
+
+- **Sanitization:** All exported HTML and DOC payloads pass through DOMPurify.
