@@ -36,3 +36,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **Sanitization:** All exported HTML and DOC payloads pass through DOMPurify.
 
 - **CRDT Convergence:** Stress test confirms zero lost updates across concurrent peers.
+
+- **Word Export:** Serves sanitized HTML with application/msword MIME headers.
