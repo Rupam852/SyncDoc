@@ -4,3 +4,5 @@
 - **ShareModal:** Controls Sharing ON/OFF toggle, share code, and per-user roles.
 
 - **JoinShareModal:** Joins shared documents using SYNC-XXXX-XXXX share codes.
+
+- **PresentationModal:** Splits documents on H1/H2 headings and dividers into slides.

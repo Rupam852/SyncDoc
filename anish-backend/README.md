@@ -4,3 +4,5 @@
 - **Awareness Relay:** Broadcasts live collaborator focus and block edit locks via Socket.IO.
 
 - **Export Routes:** Serves sanitized .html, .doc, and .pdf downloads for documents.
+
+- **Google OAuth:** Verifies Google ID tokens and provisions or links user accounts.

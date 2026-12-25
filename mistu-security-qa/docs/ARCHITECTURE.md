@@ -38,3 +38,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **CRDT Convergence:** Stress test confirms zero lost updates across concurrent peers.
 
 - **Word Export:** Serves sanitized HTML with application/msword MIME headers.
+
+- **Diagram Preservation:** Keeps Mermaid diagram blocks intact during export.
