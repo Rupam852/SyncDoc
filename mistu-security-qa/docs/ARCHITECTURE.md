@@ -40,3 +40,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **Word Export:** Serves sanitized HTML with application/msword MIME headers.
 
 - **Diagram Preservation:** Keeps Mermaid diagram blocks intact during export.
+
+- **Access Control:** Owner can toggle sharing, regenerate codes, or block users live.
