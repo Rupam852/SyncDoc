@@ -6,3 +6,5 @@
 - **Pinned Documents:** pinnedBy array tracks per-user pinned files independently.
 
 - **Connection Lifecycle:** Logs MongoDB Atlas readiness and handles reconnect errors.
+
+- **Seed Script:** Run npm run seed from root to populate sample AST documents.
