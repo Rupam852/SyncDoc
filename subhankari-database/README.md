@@ -8,3 +8,5 @@
 - **Connection Lifecycle:** Logs MongoDB Atlas readiness and handles reconnect errors.
 
 - **Seed Script:** Run npm run seed from root to populate sample AST documents.
+
+- **AST Blocks:** Supports paragraph, heading, code, list, quote, callout, and diagram.
