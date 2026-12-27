@@ -8,3 +8,5 @@
 - **Google OAuth:** Verifies Google ID tokens and provisions or links user accounts.
 
 - **Token Signing:** HMAC-SHA256 signed session tokens verified on REST and Socket.IO.
+
+- **CORS Policy:** Allows Cloudflare Pages production domain and local Vite dev origins.
