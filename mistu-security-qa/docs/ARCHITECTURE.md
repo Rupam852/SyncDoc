@@ -42,3 +42,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **Diagram Preservation:** Keeps Mermaid diagram blocks intact during export.
 
 - **Access Control:** Owner can toggle sharing, regenerate codes, or block users live.
+
+- **List Styles:** Formats ordered Roman, alpha, and decimal markers during export.
