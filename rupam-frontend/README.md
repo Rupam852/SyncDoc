@@ -8,3 +8,5 @@
 - **PresentationModal:** Splits documents on H1/H2 headings and dividers into slides.
 
 - **MermaidDiagram:** Parses and renders flowcharts safely with suppressErrorRendering.
+
+- **ASTInspectorDrawer:** Displays the live JSON AST tree for debugging documents.
