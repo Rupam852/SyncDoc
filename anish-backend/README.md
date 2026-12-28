@@ -10,3 +10,5 @@
 - **Token Signing:** HMAC-SHA256 signed session tokens verified on REST and Socket.IO.
 
 - **CORS Policy:** Allows Cloudflare Pages production domain and local Vite dev origins.
+
+- **Permission Sync:** Disconnects or downgrades sockets immediately on live role changes.

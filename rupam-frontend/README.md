@@ -10,3 +10,5 @@
 - **MermaidDiagram:** Parses and renders flowcharts safely with suppressErrorRendering.
 
 - **ASTInspectorDrawer:** Displays the live JSON AST tree for debugging documents.
+
+- **DeleteDocDialog:** Yes/No confirmation modal preventing accidental file deletion.

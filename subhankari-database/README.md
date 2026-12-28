@@ -10,3 +10,5 @@
 - **Seed Script:** Run npm run seed from root to populate sample AST documents.
 
 - **AST Blocks:** Supports paragraph, heading, code, list, quote, callout, and diagram.
+
+- **Verification Flag:** isVerified tracks OTP-confirmed email user accounts.

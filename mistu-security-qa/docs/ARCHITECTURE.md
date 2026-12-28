@@ -44,3 +44,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **Access Control:** Owner can toggle sharing, regenerate codes, or block users live.
 
 - **List Styles:** Formats ordered Roman, alpha, and decimal markers during export.
+
+- **Stress Testing:** Run npm run stress-test from workspace root to verify CRDT load.
