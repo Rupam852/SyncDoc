@@ -12,3 +12,5 @@
 - **AST Blocks:** Supports paragraph, heading, code, list, quote, callout, and diagram.
 
 - **Verification Flag:** isVerified tracks OTP-confirmed email user accounts.
+
+- **OTP Cleanup:** Prevents brute-force reuse by deleting OTP records after verification.
