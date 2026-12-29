@@ -12,3 +12,5 @@
 - **CORS Policy:** Allows Cloudflare Pages production domain and local Vite dev origins.
 
 - **Permission Sync:** Disconnects or downgrades sockets immediately on live role changes.
+
+- **Share Regeneration:** Issuing a new shareCode clears prior sharedUsers immediately.
