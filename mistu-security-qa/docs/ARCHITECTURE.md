@@ -46,3 +46,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **List Styles:** Formats ordered Roman, alpha, and decimal markers during export.
 
 - **Stress Testing:** Run npm run stress-test from workspace root to verify CRDT load.
+
+- **Multi-Format Export:** Supports sanitized HTML, MS Word (.doc), and PDFKit (.pdf).
