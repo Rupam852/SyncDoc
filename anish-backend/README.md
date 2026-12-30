@@ -14,3 +14,5 @@
 - **Permission Sync:** Disconnects or downgrades sockets immediately on live role changes.
 
 - **Share Regeneration:** Issuing a new shareCode clears prior sharedUsers immediately.
+
+- **Mailer Fallback:** Falls back cleanly or times out fast if GAS_MAILER_URL fails.
