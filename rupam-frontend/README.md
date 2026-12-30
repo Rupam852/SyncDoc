@@ -14,3 +14,5 @@
 - **DeleteDocDialog:** Yes/No confirmation modal preventing accidental file deletion.
 
 - **SignOutDialog:** Confirms session sign-out cleanly without losing cloud documents.
+
+- **SyncDocLogo:** Dual-block SVG brand mark with optional navbar hover animation.

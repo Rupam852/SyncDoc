@@ -14,3 +14,5 @@
 - **Verification Flag:** isVerified tracks OTP-confirmed email user accounts.
 
 - **OTP Cleanup:** Prevents brute-force reuse by deleting OTP records after verification.
+
+- **Index Setup:** Mongoose auto-creates unique email and TTL OTP indexes on startup.
