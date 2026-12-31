@@ -16,3 +16,5 @@
 - **SignOutDialog:** Confirms session sign-out cleanly without losing cloud documents.
 
 - **SyncDocLogo:** Dual-block SVG brand mark with optional navbar hover animation.
+
+- **AuthPage:** Sign In, OTP Sign Up, Password Strength Bar, and OTP Password Reset.

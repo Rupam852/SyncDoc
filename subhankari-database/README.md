@@ -16,3 +16,5 @@
 - **OTP Cleanup:** Prevents brute-force reuse by deleting OTP records after verification.
 
 - **Index Setup:** Mongoose auto-creates unique email and TTL OTP indexes on startup.
+
+- **Slug Field:** URL-friendly slug used for clean exported download filenames.

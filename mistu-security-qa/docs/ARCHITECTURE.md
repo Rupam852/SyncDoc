@@ -50,3 +50,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **Multi-Format Export:** Supports sanitized HTML, MS Word (.doc), and PDFKit (.pdf).
 
 - **JSDOM Isolation:** Provides isolated DOM window for server-side DOMPurify checks.
+
+- **Filename Safety:** Sanitizes document titles for Content-Disposition headers.
