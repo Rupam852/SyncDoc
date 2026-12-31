@@ -16,3 +16,5 @@
 - **Share Regeneration:** Issuing a new shareCode clears prior sharedUsers immediately.
 
 - **Mailer Fallback:** Falls back cleanly or times out fast if GAS_MAILER_URL fails.
+
+- **Error Handler:** Preserves explicit HTTP status codes on thrown API errors.
