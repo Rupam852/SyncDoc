@@ -18,3 +18,5 @@
 - **Mailer Fallback:** Falls back cleanly or times out fast if GAS_MAILER_URL fails.
 
 - **Error Handler:** Preserves explicit HTTP status codes on thrown API errors.
+
+- **Session Check:** GET /api/auth/me returns sanitized current user profile data.
