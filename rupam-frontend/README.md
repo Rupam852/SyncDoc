@@ -18,3 +18,5 @@
 - **SyncDocLogo:** Dual-block SVG brand mark with optional navbar hover animation.
 
 - **AuthPage:** Sign In, OTP Sign Up, Password Strength Bar, and OTP Password Reset.
+
+- **LandingPage:** Responsive product showcase, features overview, and auth entry.
