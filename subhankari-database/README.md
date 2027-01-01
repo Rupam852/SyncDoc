@@ -18,3 +18,5 @@
 - **Index Setup:** Mongoose auto-creates unique email and TTL OTP indexes on startup.
 
 - **Slug Field:** URL-friendly slug used for clean exported download filenames.
+
+- **Timestamps:** createdAt and updatedAt fields managed automatically by Mongoose.
