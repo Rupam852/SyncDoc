@@ -52,3 +52,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **JSDOM Isolation:** Provides isolated DOM window for server-side DOMPurify checks.
 
 - **Filename Safety:** Sanitizes document titles for Content-Disposition headers.
+
+- **QA Metrics:** Stress test reports sync latency and final AST block consistency.
