@@ -20,3 +20,5 @@
 - **Slug Field:** URL-friendly slug used for clean exported download filenames.
 
 - **Timestamps:** createdAt and updatedAt fields managed automatically by Mongoose.
+
+- **Sample Content:** Seeded documents showcase headings, code, lists, and diagrams.
