@@ -54,3 +54,5 @@ Every SyncDoc document is stored as a hierarchical tree of typed AST nodes:
 - **Filename Safety:** Sanitizes document titles for Content-Disposition headers.
 
 - **QA Metrics:** Stress test reports sync latency and final AST block consistency.
+
+- **Deployment:** Cloudflare Pages frontend + Render backend with 10-min /health cron.

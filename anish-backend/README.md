@@ -20,3 +20,5 @@
 - **Error Handler:** Preserves explicit HTTP status codes on thrown API errors.
 
 - **Session Check:** GET /api/auth/me returns sanitized current user profile data.
+
+- **Server Entry:** Binds Express REST API and Socket.IO server to configured PORT.

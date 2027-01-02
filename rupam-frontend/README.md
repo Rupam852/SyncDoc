@@ -20,3 +20,5 @@
 - **AuthPage:** Sign In, OTP Sign Up, Password Strength Bar, and OTP Password Reset.
 
 - **LandingPage:** Responsive product showcase, features overview, and auth entry.
+
+- **App Shell:** Coordinates auth session, sidebar, toolbar, and live CRDT editor.
